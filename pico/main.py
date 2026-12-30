@@ -82,7 +82,7 @@ async def run():
                     if not slots.pending and getattr(cfg,"SHOW_IP",True) and not d.error and not d.callback and d.mode!="off":
                         addr=wlan.ifconfig()[0]
                         intro=(d.spec,addr,d.m.text_width(addr,font="mini"),now)
-                    print("Pixelled Studio: http://" + wlan.ifconfig()[0], "RAM", gc.mem_free())
+                    print("Pixelled Studio 0.1.2 | http://" + wlan.ifconfig()[0], "| RAM", gc.mem_free(), "Bytes")
                 except OSError:
                     await asyncio.sleep_ms(500)
             retry = now

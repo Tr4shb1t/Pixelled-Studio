@@ -29,6 +29,8 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
   e.value.save_as('tmp/'+name+'.zip')
   z=zipfile.ZipFile('tmp/'+name+'.zip')
   assert z.testzip() is None
+  studio=json.loads(z.read('Privat/versions.json'))['studio']
+  assert ('Pixelled Studio '+studio+' | http://').encode() in z.read('Pico/main.py')
   assert gzip.decompress(z.read('Pico/studio.gz'))==z.read('Privat/web/studio.html')
   print(name,len(z.namelist()),z.getinfo('Pico/studio.gz').file_size)
   return z,json.loads(z.read('Privat/device.json'))

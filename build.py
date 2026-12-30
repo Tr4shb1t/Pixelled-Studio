@@ -25,7 +25,7 @@ if "v"+versions["micropython"] not in subprocess.check_output([args.mpy_cross,"-
     sys.exit("Wrong mpy-cross version")
 def read(path):
     return (root/path).read_text(encoding="utf-8")
-for path in ("web/template.html","pico/plmcp.py","pico/plapp.py","mcp_local.py"):
+for path in ("web/template.html","pico/main.py","pico/plmcp.py","pico/plapp.py","mcp_local.py"):
     if versions["studio"] not in read(path):
         sys.exit("Please update Studio version in "+path)
 html=read("web/template.html")
