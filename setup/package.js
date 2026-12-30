@@ -138,7 +138,8 @@ $('next').onclick=async()=>{
   busy=true;$('next').disabled=$('back').disabled=true;$('next').textContent='Erstelle ZIP …';
   const blob=await generate(c);
   url=URL.createObjectURL(blob);
-  const a=$('again');a.href=url;a.download='Pixelled-'+c.host+'-'+mode+'-'+selected.studio+'.zip';
+  const prefix=mode==='update'?'Pixelled-Studio-Update':'Pixelled-'+c.host+'-'+mode;
+  const a=$('again');a.href=url;a.download=prefix+'-'+selected.studio+'.zip';
   $('fileName').textContent=a.download+' · '+Math.ceil(blob.size/1024)+' KiB';
   go(5);a.click();
  }catch(e){error(e.message||'Paket konnte nicht erstellt werden.');if(step===4)$('next').textContent='ZIP erstellen'}
