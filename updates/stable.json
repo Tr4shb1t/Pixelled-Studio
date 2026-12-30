@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "setup": "0.1.2",
+  "releases": [
+    {
+      "studio": "0.1.2",
+      "pixelled": "1.1.0",
+      "minimumSetup": "0.1.2",
+      "board": "PICO_W",
+      "micropython": "1.29.0",
+      "studioHash": "f31f635dcd136f7dd7c48f5c4fd4b869125b009dd4729b7d721e1edb4024e484",
+      "pixelledHash": "91d3b1e499fa8f54f0571547ac6885094f50873caca3f9ad23ad59be4b4d7874"
+    }
+  ]
+}

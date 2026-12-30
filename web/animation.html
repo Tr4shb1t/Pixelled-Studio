@@ -1,0 +1,53 @@
+<section class="layout" id="animation" hidden>
+ <div class="card film">
+  <div class="spread">
+   <h3 id="aName">Vorschau</h3>
+   <div class="row"><small id="aCounter"></small><button type="button" class="play" id="aPlay">▶ Abspielen</button></div>
+  </div>
+  <div class="board"><canvas id="aCanvas" width="960" height="480" aria-label="Animationsvorschau und Zeichenfläche"></canvas></div>
+  <div id="aEdit">
+   <div class="spread" id="aTop"><h3>Zeitleiste</h3><div class="row">
+    <button id="aLeft" aria-label="Bild nach links verschieben" title="Bild nach links">←</button>
+    <button id="aRight" aria-label="Bild nach rechts verschieben" title="Bild nach rechts">→</button>
+    <button id="aCopy">Duplizieren</button><button id="aNew">+ Leer</button><button id="aDelete">Löschen</button>
+   </div></div>
+   <div id="aStrip" aria-label="Einzelbilder"></div>
+   <div class="tools aDrawing"><button id="aPen" class="active">Stift</button><button id="aErase">Radierer</button>
+    <button id="aUndo">Rückgängig</button><button id="aImport">Pixelbild übernehmen</button></div>
+  </div>
+  <div id="aEffectInfo" hidden><div class="spread"><h3 id="aEffectName"></h3><span class="tag">Live berechnet</span></div><p id="aEffectText"></p></div>
+ </div>
+ <div class="card controls">
+  <h2>Animation</h2>
+  <div class="segment"><button id="aFrames" aria-pressed="true">Einzelbilder</button><button id="aEffects" aria-pressed="false">Effekte</button></div>
+  <div id="aFrameOptions">
+   <label for="aExample">Vorlage</label>
+   <select id="aExample"><option value="city">Nachtflug</option><option value="wave">Farbwelle</option><option value="empty">Leer beginnen</option><option value="custom" disabled>Eigene Bildfolge</option></select>
+   <label class="spread" for="aColor">Zeichenfarbe <span class="row"><output id="aHex"></output><input type="color" id="aColor" value="#ff6633"></span></label>
+   <div id="aPalette" class="colors"></div>
+  </div>
+  <div id="aEffectOptions" hidden>
+   <label for="aKind">Effekt</label>
+   <select id="aKind"><option value="snow">Schnee in den Bergen</option><option value="stars">Sternschnuppe</option><option value="pulse">Herzschlag</option><option value="bounce">Abprallen</option><option value="fly">Überflug</option></select>
+   <label class="spread" id="aTintLabel" for="aTint">Farbe <input type="color" id="aTint" value="#b6eaff"></label>
+   <div id="aQuantity"><label class="spread" for="aCount">Dichte <output id="aAmount"></output></label><input id="aCount" type="range" min="1" max="64" value="24"></div>
+   <div id="aVector" hidden>
+    <label class="spread" for="aDX">Horizontal <output id="aVX"></output></label><input id="aDX" type="range" min="-3" max="3" value="1">
+    <label class="spread" for="aDY">Vertikal <output id="aVY"></output></label><input id="aDY" type="range" min="-3" max="3" value="1">
+   </div>
+   <label id="aCustomLine" class="aCheck" hidden><input type="checkbox" id="aCustom"> Motiv aus gewähltem Einzelbild</label>
+  </div>
+  <label for="aMs" class="spread">Bilddauer <output id="aTime"></output></label>
+  <input id="aMs" type="range" min="50" max="2000" step="10" value="120">
+  <div class="spread"><small>Schnell</small><small id="aFPS"></small><small>Langsam</small></div>
+  <label class="aCheck" id="aRepeat"><input type="checkbox" id="aLoop" checked> Endlosschleife</label>
+  <div id="aMeter"><div></div></div>
+  <small id="aSize" aria-live="polite"></small>
+  <button class="wide" id="aReduce" hidden>Auf 32 Farben reduzieren</button>
+  <button class="send wide" id="aSend">An Panel senden</button>
+  <div class="tools" id="aLive" hidden><button id="aPause">Panel pausieren</button><button id="aSpeed">Tempo anwenden</button></div>
+  <small id="aState"></small>
+  <div class="tools aFiles"><button id="aExport">Projekt speichern</button><button id="aLoad">Öffnen</button></div>
+  <input id="aFile" type="file" accept=".json,application/json" hidden>
+ </div>
+</section>

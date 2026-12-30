@@ -1,0 +1,26 @@
+<section id="codeForm" class="layout" hidden>
+ <div class="card codecard">
+  <div class="spread"><h2 id="codeTitle">MicroPython</h2><small id="bytes"></small></div>
+  <div class="tools editbar" aria-label="Editorwerkzeuge">
+    <button data-edit="outdent" title="Umschalt+Tab">Ausrücken</button>
+    <button data-edit="indent" title="Tab">Einrücken</button>
+    <button data-edit="comment" title="Strg+/ oder Strg+Ö"># Kommentar</button>
+    <button data-edit="duplicate" title="Strg+D">Duplizieren</button>
+    <button data-edit="undo" id="codeUndo" title="Strg+Z" aria-label="Rückgängig">↶</button>
+    <button data-edit="redo" id="codeRedo" title="Strg+Y" aria-label="Wiederholen">↷</button>
+  </div>
+  <div class="sourcebox">
+   <pre id="gutter" aria-hidden="true"></pre>
+   <textarea id="source" wrap="off" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="MicroPython Programm" aria-describedby="editorHelp">@@EXAMPLE@@</textarea>
+  </div>
+  <div class="spread codeinfo"><small>Python · 4 Leerzeichen</small><small id="pos"></small></div>
+  <div class="spread"><input type="file" id="py" accept=".py" aria-label="Python öffnen"><button id="download" title="Strg+S">Speichern</button></div>
+  <details id="editorHelp"><summary>Tastenkürzel</summary>
+   <p>Tab und Umschalt+Tab rücken auch markierte Blöcke ein und aus. Enter übernimmt die Einrückung, nach einem Doppelpunkt kommt eine Ebene hinzu. Escape und dann Tab verlässt den Editor.</p>
+   <p>Alt+↑/↓ verschiebt Zeilen. Strg+D dupliziert sie. Strg+Ö oder Strg+/ schaltet Kommentare um. Strg+Z und Strg+Umschalt+Z gehen zurück und vor. Strg+S lädt das Programm herunter. Auf dem Mac funktioniert auch ⌘ statt Strg.</p>
+  </details>
+ </div>
+ <div class="card"><h2>Auf dem Pico ausführen</h2><div id="accessHelp"><p>Studio ruft <code>draw(m, frame, state)</code> pro Bild auf. <code>m</code> ist deine Matrix, <code>state</code> ein Wörterbuch für diesen Lauf.</p><p>Gib 35 bis 5000 Millisekunden bis zum nächsten Bild zurück. Ohne Wert bleibt das Motiv stehen. Studio übernimmt <code>clear()</code> und <code>show()</code>.</p>
+ <div class="notice">Nur eigenen oder geprüften Code starten. Er hat vollen Zugriff auf den Pico und seine Zugangsdaten.</div>
+ </div><button id="run" class="send wide">Programm testen</button></div>
+</section>

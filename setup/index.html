@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com/repos/Tr4shb1t/Pixelled-Studio/contents/updates/; img-src data: blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Pixelled Studio · Einrichtung</title>
+<link rel="icon" href="data:,">
+<style>@@CSS@@</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="logo"><svg width="35" height="35" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ff713f" d="M1 1h9v9H1zm11 0h9v9h-9zm11 0h8v9h-8zM1 12h9v9H1zm22 0h8v9h-8zM1 23h9v8H1z"/><path fill="currentColor" d="M12 12h9v9h-9z"/></svg>Pixelled <span>Studio</span></div>
+<div class="end"><span class="offline"><i></i> Lokale Einrichtung</span><button type="button" class="theme" id="theme" aria-label="Farbschema umschalten" title="Farbschema umschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g><path class="moon" d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg></button></div></div></header>
+<main class="wrap">
+<nav id="steps" aria-label="Einrichtungsschritte"></nav>
+<div class="layout"><div class="flow">
+<section id="s0">
+<h1 tabindex="-1">Studio einrichten</h1>
+<p class="intro">Erstelle ein Installationspaket für deinen Raspberry Pi Pico W. Dein Browser erstellt die Dateien direkt auf diesem Gerät.</p>
+<div id="choices" role="group" aria-label="Paketart">
+<button type="button" data-mode="new" aria-pressed="true"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 12h8m-4-4v8"/></svg></span><span><b>Neuinstallation</b><small>Panel konfigurieren und neue Schlüssel erstellen</small></span><i></i></button>
+<button type="button" data-mode="edit" aria-pressed="false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/><g fill="var(--card)"><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="19" r="2"/></g></svg></span><span><b>Einrichtung bearbeiten</b><small>WLAN, Panel oder Zugänge ändern und Schlüssel behalten</small></span><i></i></button>
+<button type="button" data-mode="update" aria-pressed="false"><span class="icon"><svg viewBox="0 0 24 24"><path d="M20 9a8 8 0 1 0-1 8m1-14v6h-6M12 8v8m-3-3 3 3 3-3"/></svg></span><span><b>Update vorbereiten</b><small>Studio aktualisieren und die Einstellungen behalten</small></span><i></i></button>
+</div>
+<div id="importBox" hidden><label for="importFile">Bisherige Einrichtung</label>
+<input id="importFile" type="file" accept=".json,.zip,.py">
+<p class="hint">Wähle <code>Privat/device.json</code> oder das Original-ZIP aus diesem Assistenten. Für den älteren Teststand geht auch <code>private/board/plsettings.py</code>.</p>
+<p id="importState" role="status"></p>
+<label class="check"><input type="checkbox" id="includeLibrary">Pixelled-Bibliothek im Basis-Slot mitliefern</label>
+<p class="hint">Nur für Slot „base“. Aktive A/B-Slots bleiben unverändert.</p>
+</div>
+<div class="versions">
+<div class="line"><b>Versionen</b><span id="origin"></span></div>
+<p id="selection"></p>
+<div class="vactions"><button id="checkVersions" type="button">Auf Updates prüfen</button><button id="resetVersions" type="button" hidden>Offline-Version nutzen</button></div>
+<p class="hint" id="vState" role="status">Die enthaltenen Versionen funktionieren offline. Die Prüfung ruft nur öffentliche Versionsdaten von GitHub ab.</p>
+<a id="newSetup" href="https://github.com/Tr4shb1t/Pixelled-Studio/releases/latest" rel="noreferrer noopener" target="_blank" hidden></a>
+<div id="onlineVersions" hidden>
+<label for="pairs">Kompatible Kombination</label><select id="pairs"></select>
+<button id="usePair" type="button">Auswahl von GitHub laden</button>
+</div>
+</div></section>
+<section id="s1" hidden>
+<h1 tabindex="-1">Panel konfigurieren</h1>
+<p class="intro">Die Vorschau zeigt die Vorderseite. Wähle die Ecke, an der die erste LED jedes Panels sitzt.</p>
+<div class="pair">
+<label>Datenpin<select id="pin"></select></label>
+<label>LED-Typ<select id="bpp"><option value="3">RGB · 3 Kanäle</option><option value="4">RGBW · 4 Kanäle</option></select></label>
+<label>Breite pro Panel<input id="pw" type="number" min="1" max="64" value="32"></label>
+<label>Höhe pro Panel<input id="ph" type="number" min="1" max="64" value="8"></label>
+<label>Panelanzahl<select id="count"></select></label>
+<label>Anordnung<select id="cols"></select></label>
+</div>
+<label>Verlauf der Datenleitung<select id="rows"><option value="0">Spaltenweise · Zickzack</option><option value="1">Zeilenweise · Zickzack</option></select></label>
+<div class="line"><strong>Startpunkte</strong><span class="hint">Von links nach rechts, dann darunter</span></div>
+<div id="starts" class="pair"></div>
+<div class="line"><label for="limit">Maximale Helligkeit</label><output id="lv"></output></div><input id="limit" type="range" min="1" max="255" value="64">
+<p class="hint">Start mit höchstens 12 von 255. Die Obergrenze ist keine Strombegrenzung. Nur entsprechend der Versorgung einstellen.</p>
+<div id="geom" role="status" class="warning" hidden></div></section>
+<section id="s2" hidden>
+<h1 tabindex="-1">WLAN einrichten</h1><p class="intro" id="networkIntro"></p>
+<div class="netChoice" role="group" aria-label="WLAN-Betriebsart">
+<button type="button" id="useSTA" aria-pressed="true" aria-controls="station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M9 16q3-3 6 0"/><circle cx="12" cy="20" r="1"/></svg>Heimnetz</button>
+<button type="button" id="useAP" aria-pressed="false" aria-controls="hotspot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12v9m-4 0h8M5 17a10 10 0 0 1 0-13m14 0a10 10 0 0 1 0 13M8 14a5 5 0 0 1 0-7m8 0a5 5 0 0 1 0 7"/><circle cx="12" cy="10.5" r="1.5"/></svg>Pico-Hotspot</button>
+</div>
+<label>Gerätename<input id="host" type="text" value="pixelled" maxlength="32" spellcheck="false" autocapitalize="off"></label>
+<div id="station"><label>WLAN-Name (SSID)<input id="ssid" type="text" maxlength="32" placeholder="Name deines WLANs" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+<label for="wifi">WLAN-Passwort</label>
+<div class="secret"><input id="wifi" type="password" maxlength="64" autocomplete="new-password"><button type="button" data-eye="wifi">Zeigen</button></div>
+<label>Reservierte IP für Strata <span class="hint">optional</span><input id="ip" type="text" inputmode="decimal" placeholder="z. B. 192.168.1.42" autocomplete="off"></label>
+<p class="hint">Nur für die Konfigurationsdatei. Ohne IP erhältst du eine Vorlage mit Platzhalter.</p>
+</div><div id="hotspot" hidden>
+<label>Hotspot-Name (SSID)<input id="apName" type="text" maxlength="32" autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+<div class="line"><label for="apKey">Hotspot-Passwort</label><button class="link" id="newAP" type="button">Neu erzeugen</button></div>
+<div class="secret"><input id="apKey" type="password" maxlength="63" autocomplete="new-password" spellcheck="false"><button id="showAP" type="button" data-eye="apKey">Zeigen</button></div>
+<p class="hint">Zufällig erzeugt oder selbst wählen. 8–63 Zeichen aus A–Z, a–z, Ziffern und ASCII-Sonderzeichen.</p>
+<div class="hotInfo"><strong>http://192.168.4.1/</strong><p>Das Panel stellt kein Internet bereit. Das ZIP enthält eine private Karte mit QR-Codes für WLAN und Studio.</p></div>
+</div>
+<label class="check"><input type="checkbox" id="showIp" checked> IP-Adresse beim Start als Laufschrift anzeigen</label>
+</section>
+<section id="s3" hidden>
+<h1 tabindex="-1">Zugriff festlegen</h1><p class="intro">Wähle die Anmeldung für den direkten Aufruf im WLAN. Freies Python und die Verwaltung bleiben im lokalen Expertenmodus.</p>
+<label>Benutzerzugang<select id="access"><option value="pass">Mit eigenem Passwort</option><option value="key">Mit Anzeigeschlüssel</option><option value="locked">Gesperrt · nur Expertenmodus und freigegebene KI</option></select></label>
+<div id="passbox">
+<label for="pw1">Studio-Passwort <span id="keep" class="hint"></span></label>
+<div class="secret"><input id="pw1" type="password" autocomplete="new-password" maxlength="96" placeholder="Mindestens 8 Zeichen"><button type="button" data-eye="pw1">Zeigen</button></div>
+<label>Passwort wiederholen<input id="pw2" type="password" autocomplete="new-password" maxlength="96"></label></div>
+<p class="hint" id="accessNote"></p>
+<div class="sub"><label class="check"><input type="checkbox" id="mcp"> KI-Zugriff über MCP einrichten</label>
+<div id="mcpbox" hidden><p id="mcpnote" class="hint">Wähle die Werkzeuge, die Strata verwenden darf.</p><div class="line"><strong id="toolCount" aria-live="polite"></strong><button type="button" class="link" id="allTools">Alle aktivieren</button></div><div id="tools" class="pair"></div>
+<label class="check" id="rotateBox" hidden><input type="checkbox" id="rotate"> Bisherigen KI-Schlüssel ersetzen</label></div>
+<p id="mcpkeep" class="hint" hidden>Die bisherigen MCP-Einstellungen auf dem Pico bleiben unverändert.</p>
+</div>
+<p class="warning" id="trust">HTTP ist unverschlüsselt. Verwende ein eigenes Studio-Passwort und nur dein vertrauenswürdiges Heimnetz. Keine Portfreigabe einrichten.</p>
+</section>
+<section id="s4" hidden>
+<h1 tabindex="-1">Paket prüfen</h1><p class="intro" id="purpose"></p>
+<dl id="review"></dl>
+<div class="warning" id="sensitive"></div>
+<label class="check"><input type="checkbox" id="agree"> Ich bewahre das Paket privat auf und kopiere nur den Inhalt von Pico auf das Board.</label>
+</section>
+<section id="s5" hidden>
+<div class="success">✓</div><h1 tabindex="-1">Paket erstellt</h1>
+<p class="intro" id="fileName"></p>
+<ol id="after"><li>ZIP entpacken und <b>Privat</b> sicher aufbewahren. Darin liegen die Konfiguration und dein Expertenzugang.</li>
+<li>Bestehende Pico-Dateien sichern. Vor dem USB-Anschluss die Hinweise zur Stromversorgung in START.txt lesen. Auf dem Pico W wird MicroPython 1.29.0 benötigt.</li>
+<li>In Thonny das Programm anhalten. Den <b>Inhalt von Pico</b> mit den Unterordnern ins Hauptverzeichnis kopieren. <b>main.py</b> zuletzt übertragen.</li>
+<li id="stationHelp">Pico neu starten. IP auf der Matrix oder im Router ablesen und im Browser über HTTP öffnen.</li>
+<li id="apHelp" hidden>Pico neu starten. <b>Privat/Hotspot.html</b> auf dem Rechner öffnen, mit dem Handy den WLAN-Code scannen und auch ohne Internet verbunden bleiben. Danach <b>http://192.168.4.1/</b> aufrufen.</li></ol>
+<p class="hint">Details und Hinweise zum bisherigen Teststand findest du in der Datei START.txt im ZIP.</p>
+<a id="again" class="link">ZIP erneut herunterladen</a></section>
+<div id="error" class="error" role="alert" hidden></div>
+<div class="actions"><button id="back" type="button">Zurück</button><button type="button" id="next" class="primary">Weiter</button></div>
+</div>
+<aside><div class="panel">
+<div class="line"><b id="prevTitle">Panelvorschau</b><span id="dimensions"></span></div>
+<div class="case"><canvas id="preview" aria-label="Pixelvorschau der Panelanordnung"></canvas></div>
+<div class="line info"><span id="prevInfo"></span><button type="button" id="view">Verdrahtung</button></div>
+<div id="legend" hidden>Weiß markiert die erste LED, Gelb die zweite. Die Linien zeigen den Zickzack-Verlauf. Panel 1 sitzt oben links.</div>
+</div>
+<dl id="stats"></dl>
+<p class="local"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><span>Passwörter und Schlüssel bleiben auf diesem Gerät. Nur die Versionsprüfung und der Paketabruf nutzen auf Klick GitHub.</span></p>
+</aside></div>
+<footer><span id="setupVersion"></span><span id="packageVersion"></span></footer>
+</main>
+<script>const assets=@@ASSETS@@;
+@@LOGIC@@</script>
+</body></html>

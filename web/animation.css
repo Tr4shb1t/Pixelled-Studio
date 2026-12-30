@@ -1,0 +1,35 @@
+#animation{grid-template-columns:minmax(0,1.9fr) minmax(310px,1fr)}
+#animation>*{min-width:0}
+#animation h3{margin:0}
+#animation #aName{letter-spacing:-.3px;font-size:17px}
+#animation button{white-space:nowrap}
+#animation .board{margin:16px 0 18px;padding:3.2%}
+#animation .play{color:var(--ink);font-size:13px;padding:8px 13px}
+#animation .play[aria-pressed=true]{color:var(--accent)}
+#animation .film .row,#aTop{gap:7px;flex-wrap:wrap}
+#aTop button,.aDrawing button,.aFiles button,#aLive button{padding:7px 10px;font-size:13px}
+#aTop button:first-child,#aTop button:nth-child(2){font-size:16px;padding:4px 10px}
+#aStrip{display:flex;gap:7px;overflow:auto;scrollbar-width:thin;padding:12px 0 10px;margin-bottom:5px}
+#aStrip button{padding:4px;border:1px solid var(--edge);background:var(--inset);min-width:70px;flex:1}
+#aStrip canvas{border-radius:5px;image-rendering:pixelated;background:#101622}
+#aStrip small{display:block;font:12px ui-monospace,monospace;margin:6px 0 1px}
+#aStrip [aria-current=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#aStrip [aria-current=true] small{color:var(--ink);font-weight:bold}
+#animation .segment{background:var(--inset);border-radius:11px;padding:4px;display:flex;gap:4px}
+#animation .segment button{width:50%;border:1px solid transparent;padding:8px 4px;color:var(--muted);background:none}
+#animation .segment [aria-pressed=true]{background:var(--card);border-color:var(--line);color:var(--ink);box-shadow:0 2px 6px #0001}
+#animation .aCheck{display:flex;align-items:center;gap:9px;color:var(--ink)}
+#animation input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent);margin:0}
+#aPalette{grid-template-columns:repeat(8,1fr);gap:7px;margin:9px 0 15px}
+#aPalette button{min-width:0;padding:0;border-radius:7px}
+#aMeter{height:4px;border-radius:5px;background:var(--line);margin:18px 0 7px;overflow:hidden}
+#aMeter div{height:100%;background:var(--online)}
+#aSize,#aState{display:block;font:12px/1.5 system-ui,sans-serif}
+#aState{margin-top:7px}
+#aEffectText{margin:8px 0 0}
+#animation .send{margin-top:13px}
+#aLive,.aFiles{margin-top:11px}
+#aLoad{flex:1}
+@media(max-width:900px){#animation{grid-template-columns:minmax(0,1fr)}#animation .film{padding:14px}#aPalette{max-width:330px}}
+@media(max-width:540px){#animation .film>.spread{flex-wrap:wrap;gap:8px}#animation #aName{font-size:15px}#aTop .row{gap:5px}#aTop button{padding:7px;font-size:12px}#animation .play{padding:7px 9px}#animation .film{padding:12px}#aCounter{font-size:11px}}
+@media(max-width:540px){nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 6px}nav button{padding:9px 0 6px}}
