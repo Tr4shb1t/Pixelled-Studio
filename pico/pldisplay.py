@@ -220,6 +220,7 @@ class Display:
             return None
         return {"paused":not self.delay,"ms":self.raw.get("ms",120),
                 "effect":self.raw.get("effect"),
+                "cached":self.spec[2][4] is not None if self.mode=="animation" else None,
                 "frames":len(self.spec[2][1]) if self.mode=="animation" else None}
 
     def control(self,obj):
@@ -262,6 +263,20 @@ class Display:
         self.raw = obj
         self.spec = spec
         self.mode = spec[0]
+        if self.mode == "animation" and spec[2][4] is None:
+            # Cold imports, validation and the previous scene can temporarily
+            # consume the frame budget. Retry once after releasing the old
+            # scene, never from the frame loop. Keep the same RAM reserve.
+            import planim
+            animation = spec[2]
+            gc.collect()
+            try:
+                images = planim.rasters(animation[1], animation[2], animation[3])
+                if images is not None:
+                    self.spec = (self.mode, spec[1], animation[:4] + (images,))
+            except MemoryError:
+                pass  # The validated uncached scene is still usable.
+            gc.collect()  # Discard decoding temporaries before the HTTP reply.
         self.draw()
 
     def run_live(self, mode, live):

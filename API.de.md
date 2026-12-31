@@ -46,7 +46,7 @@ Für Text sind A–Z, 0–9, Leerzeichen und `:!?<>-+./%=°ÄÖÜ` verfügbar. K
 
 ## Bewegung über HTTP
 
-Alle Beispiele sind JSON für `POST /api/scene`. Wie bei Pixelbildern reicht der Anzeigeschlüssel. `GET /api/status` liefert `animations: true` für die neue Version und in `motion` entweder `null` oder die Felder `ms`, `paused`, `frames` und `effect`. Bei Einzelbildern ist `effect` null, bei Effekten `frames`. Die normale Helligkeit und das manuelle Limit bleiben unverändert.
+Alle Beispiele sind JSON für `POST /api/scene`. Wie bei Pixelbildern reicht der Anzeigeschlüssel. `GET /api/status` liefert `animations: true` für die neue Version und in `motion` entweder `null` oder die Felder `ms`, `paused`, `frames`, `effect` und `cached`. Bei Bildfolgen gibt `cached` an, ob alle Bilder als RGB-Daten im RAM vorliegen. Bei `false` zeichnet der Pico sie während der Wiedergabe aus den Quelldaten. Bei Bildfolgen ist `effect` null, bei Effekten sind `frames` und `cached` null. Die normale Helligkeit und das manuelle Limit bleiben unverändert.
 
 ### Bildfolge
 

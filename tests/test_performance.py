@@ -102,6 +102,44 @@ class StudioPerformance(unittest.TestCase):
                 planim.render(m,fallback,t)
                 self.assertEqual(expected,bytes(m.buf))
 
+    def test_first_packed_scene_cache(self):
+        # A cold import and run validation can leave reclaimable objects on
+        # the heap. Eight 32x16 frames need 12 KiB plus 32 KiB headroom.
+        obj = dict(mode="animation", ms=16, palette={"X":"ff4030"},
+                   packed=["X511.", "511.X"]*4)
+        self.d.scene(dict(mode="pixels", rgb="ff6633"*512))
+        for available, expected in ((45056, True), (45055, False)):
+            free = [31000]
+            def collect():
+                # The last scene must no longer hold its buffers at retry time.
+                if self.d.raw is obj and self.d.spec[2][4] is None:
+                    free[0] = available
+            with patch.object(planim.gc, "mem_free", lambda: free[0], create=True), \
+                 patch.object(planim.gc, "collect", collect):
+                self.d.scene(obj)
+                self.assertEqual(self.d.spec[2][4] is not None, expected)
+                self.assertIs(self.d.motion()["cached"], expected)
+                self.assertEqual(self.d.delay, 16)
+                if expected:
+                    with patch.object(planim, "runs", side_effect=AssertionError):
+                        for _ in range(8):
+                            self.d.draw()
+
+    def test_cache_retry_bounded(self):
+        obj = dict(mode="animation", ms=16, palette={"X":"ff4030"},
+                   packed=["X511.", "511.X"]*4)
+        with patch.object(planim, "rasters", side_effect=[None, MemoryError()]) as build:
+            self.d.scene(obj)
+            for _ in range(10):
+                self.d.draw()
+            self.assertEqual(build.call_count, 2)
+            self.assertFalse(self.d.motion()["cached"])
+            self.assertEqual(self.d.frame, 11)
+        with patch.object(planim, "rasters", wraps=planim.rasters) as build:
+            self.d.scene(obj)
+            self.assertTrue(self.d.motion()["cached"])
+            self.assertEqual(build.call_count, 1)
+
     def test_boundary(self):
         for scene in [dict(mode="led",ops=[["dot",None,[0],[0],[1],[2],[3]]]),
                       dict(mode="effect",effect="pulse"),dict(mode="scroll",text="A")]:

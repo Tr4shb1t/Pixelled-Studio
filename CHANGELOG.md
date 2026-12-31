@@ -7,6 +7,7 @@
 - Bundle Pixelled 1.2.0 including `_native.mpy`. Update packages include a separate library ZIP under `Privat`.
 - Keep 1.1.0 boot compatibility. Enable parallel mixing with 1.2.0 on DMA. Schedule frames at up to 60 FPS and reset missed deadlines after a stall.
 - Prepare short animations and effect sprites for bitmap rendering. Limit the frame cache to 12 KiB.
+- Fix slow playback on the first send after boot. If Studio cannot cache a frame sequence while loading it, it retries once after releasing the previous scene.
 - Render snow and shooting stars with one RGB bitmap per frame. Precompute particle positions, color levels and the meteor path when starting the scene.
 - Speed up the heartbeat effect on multicolor frames using compact brightness tables and a reusable RGB buffer. Preserve the original color rounding. Fall back to drawing rows if the heap lacks a contiguous frame buffer.
 - Report measured FPS, free heap, Viper and parallel mixing in Studio, HTTP and MCP. Preserve existing permissions for all nine tools.

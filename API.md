@@ -63,7 +63,7 @@ For HTTP only, `packed` replaces `frames` with run-length encoded full frames. A
 - `snow` and `stars` accept `density` from 1 to 64, default 24, and `color`.
 - `pulse`, `fly` and `bounce` accept a default sprite with `color` or a custom one with `rows` and `palette`. The top-left position `x,y` must keep the sprite on screen. The default is centered.
 - For `fly` and `bounce`, `dx,dy` are integer steps from −3 to 3. At least one axis must allow movement. Positive means right or down.
-- Send `{"mode":"stop"}`, `{"mode":"resume"}` or `{"mode":"speed","ms":80}` to control playback. Check `motion` in the status response. Scenes run locally until replaced. Save a startup scene to persist it.
+- Send `{"mode":"stop"}`, `{"mode":"resume"}` or `{"mode":"speed","ms":80}` to control playback. Check `motion` in the status response. For frame sequences, `motion.cached` is true if all frames are cached as RGB data in RAM and false if the Pico redraws them from source data during playback. For effects this field is null. Scenes run locally until replaced. Save a startup scene to persist it.
 
 ## Direct MCP
 

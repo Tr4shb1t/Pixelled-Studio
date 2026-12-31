@@ -68,7 +68,7 @@ class MotionTests(unittest.TestCase):
         d.scene(dict(mode="speed",ms=90))
         d.save()
         restored=App(pixelled,Slots(),None,12,lambda:None)
-        self.assertEqual(restored.display.motion(),dict(ms=90,paused=False,effect=None,frames=24))
+        self.assertEqual(restored.display.motion(),dict(ms=90,paused=False,effect=None,frames=24,cached=False))
 
     def test_rejects_bad_data_without_losing_scene(self):
         self.d.scene(frames())
