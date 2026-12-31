@@ -7,6 +7,31 @@ from studio import PicoConnection
 
 
 class TransportTests(TestCase):
+    def test_only_new_mcp_connection_pauses_before_sending(self):
+        for path in ("/mcp", "/api/status", "/admin/status", "/admin/chunk/x/0"):
+            events = []
+            sock = Mock()
+            sock.sendall.side_effect = lambda data: events.append("write")
+            def connect(*args, **kwargs):
+                events.append("connected")
+                return sock
+            with patch("socket.create_connection", side_effect=connect), \
+                 patch("studio.time.sleep", side_effect=events.append):
+                conn = PicoConnection("localhost", 18808)
+                conn.request("POST", path, b"{}")
+                conn.close()
+            expected = ["connected", 0.020, "write"] if path == "/mcp" else ["connected", "write"]
+            self.assertEqual(events, expected, path)
+
+    def test_failed_mcp_connect_does_not_wait_or_retry(self):
+        with patch("socket.create_connection", side_effect=OSError) as connect, \
+             patch("studio.time.sleep") as sleep:
+            conn = PicoConnection("localhost", 18808)
+            with self.assertRaises(OSError):
+                conn.request("POST", "/mcp", b"{}")
+            connect.assert_called_once()
+            sleep.assert_not_called()
+
     def test_one_write_preserves_wire_bytes(self):
         for method,path,data in [
                 ("GET","/api/status",None),
