@@ -27,11 +27,12 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
  def save(name):
   p.check('#agree')
   with p.expect_download() as e:nxt()
-  if name in ('update','old','apupdate'):
-   expected='Pixelled-Studio-Update-0.2.0.zip'
-   assert e.value.suggested_filename==expected
-   assert p.get_attribute('#again','download')==expected
-   assert p.inner_text('#fileName').startswith(expected+' · ')
+  kind={'new':'Install','mobile':'Install','update':'Update','old':'Update',
+        'apupdate':'Update','edit':'Config','ap':'Config','back':'Config'}[name]
+  expected=f'Pixelled-Studio-{kind}-0.2.0.zip'
+  assert e.value.suggested_filename==expected, e.value.suggested_filename
+  assert p.get_attribute('#again','download')==expected
+  assert p.inner_text('#fileName').startswith(expected+' · ')
   e.value.save_as('tmp/'+name+'.zip')
   z=zipfile.ZipFile('tmp/'+name+'.zip')
   assert z.testzip() is None
