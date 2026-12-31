@@ -17,7 +17,7 @@ import mcp_local
 ROOT = Path(__file__).resolve().parent
 PRIVATE = ROOT
 HOST = "127.0.0.1:8765"
-MCP_START_DELAY = 0.020
+MCP_START_DELAY = 0.040
 MODULES = "__init__ _fast _native _ops _output _pio core fonts graphics matrix stripe".split()
 
 
@@ -72,8 +72,8 @@ class PicoConnection(http.client.HTTPConnection):
             self._parts = None
         if url == "/mcp" and self.sock is None:
             # Give the Pico a chance to accept before the first write.
-            # On the Pico W hotspot 20 ms reduced total time even including
-            # the pause. Leave normal API calls and firmware uploads alone.
+            # With a 40 ms pause all 20 status calls on the tested Pico W
+            # hotspot took under 150 ms including the pause.
             self.connect()
             time.sleep(MCP_START_DELAY)
         super().send(message)

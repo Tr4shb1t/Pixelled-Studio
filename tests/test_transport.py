@@ -20,7 +20,7 @@ class TransportTests(TestCase):
                 conn = PicoConnection("localhost", 18808)
                 conn.request("POST", path, b"{}")
                 conn.close()
-            expected = ["connected", 0.020, "write"] if path == "/mcp" else ["connected", "write"]
+            expected = ["connected", 0.040, "write"] if path == "/mcp" else ["connected", "write"]
             self.assertEqual(events, expected, path)
 
     def test_failed_mcp_connect_does_not_wait_or_retry(self):
