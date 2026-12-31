@@ -73,7 +73,7 @@ class MotionTests(unittest.TestCase):
     def test_rejects_bad_data_without_losing_scene(self):
         self.d.scene(frames())
         bad=[dict(frames(),**o) for o in [
-            dict(loop=1),dict(ms=True),dict(ms=49),dict(ms=2001),
+            dict(loop=1),dict(ms=True),dict(ms=15),dict(ms=2001),
             dict(brightness=10),dict(code="test"),dict(frames=[["X"]]),
             dict(frames=[["XX","X"],["X"]]),dict(palette={"X":"G00000"}),
             dict(palette={"X":"FFFFFF","a":"fffff "}),dict(frames=[["A"]]*2),

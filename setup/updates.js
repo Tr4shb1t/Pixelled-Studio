@@ -53,13 +53,17 @@ const isLibrary=path=>path.startsWith('Pico/pixelled/')||path==='LICENSE-Pixelle
 async function retrieve(v,kind){
  const p=await downloadFile(v[kind+'Hash']);
  packageCheck(p?.version===v[kind]&&p.kind===kind&&p.files&&typeof p.files==='object');
- const expected=Object.keys(assets).filter(path=>isLibrary(path)===(kind==='pixelled'));
+ const expected=Object.keys(assets).filter(path=>isLibrary(path)===(kind==='pixelled')&&
+   !(path==='Pico/pixelled/_native.mpy'&&v.pixelled==='1.1.0'));
  packageCheck(Object.keys(p.files).length===expected.length);
  for(const name of expected){
   const encoded=p.files[name];
   packageCheck(typeof encoded==='string'&&encoded.length>0);
   const content=decode(encoded);
-  if(name.endsWith('.mpy'))packageCheck(content[0]===77&&content[1]===6);
+  if(name.endsWith('.mpy')){
+   packageCheck(content[0]===77&&content[1]===6);
+   if(name.endsWith('/_native.mpy')||name.endsWith('/_fast.mpy'))packageCheck(content[2]===19);
+  }
   else if(name==='Privat/web/studio.html'){
    const html=dec.decode(content);
    packageCheck(['W','H','PIN','LED','ACCESS','SALT'].every(k=>html.includes('@@'+k+'@@')));
@@ -90,9 +94,10 @@ $('checkVersions').onclick=()=>onlineAction(async()=>{
   $('newSetup').textContent='Neuen Assistenten '+data.setup+' auf GitHub öffnen ↗';$('newSetup').hidden=false;
  }
  if(!choices.length)return versionStatus('Keine passende Kombination für diesen Assistenten. Die bisherige Auswahl bleibt aktiv.',true);
- options($('pairs'),choices.map((v,i)=>[i,versionName(v)+(i===0?' · empfohlen':'')]),0);
+ options($('pairs'),choices.map((v,i)=>[i,versionName(v)+(i===0&&compare(v.studio,bundled.studio)>=0?' · empfohlen':'')]),0);
  $('onlineVersions').hidden=false;
  const top=choices[0];
+ if(compare(top.studio,bundled.studio)<0)return versionStatus('Der enthaltene Teststand ist neuer als die veröffentlichte Version. Die Auswahl bleibt aktiv.');
  versionStatus(top.studio===selected.studio&&top.pixelled===selected.pixelled?
   'Die gewählte Kombination ist aktuell. Du kannst direkt fortfahren.':
   'Empfohlen wird '+versionName(top)+'. Lade die gewünschte Kombination vor dem Fortfahren.')

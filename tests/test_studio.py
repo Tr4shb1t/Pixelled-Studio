@@ -205,7 +205,7 @@ class Tests(unittest.TestCase):
             for n in MODULES:
                 z.writestr("src/pixelled/"+n+".py","ok")
             z.writestr("../main.py","ignored")
-        self.assertEqual(len(package(buf.getvalue())),10)
+        self.assertEqual(len(package(buf.getvalue())),11)
         with zipfile.ZipFile(buf,"a") as z:
             z.writestr("src/pixelled/unlisted.py","fail")
         with self.assertRaises(ValueError):

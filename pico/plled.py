@@ -7,7 +7,7 @@ def require(ok):
         raise ValueError("LED-Programm ungueltig oder zu gross")
 
 def prepare(obj):
-    require(set(obj)=={"mode","ms","ops"} and type(obj["ms"]) is int and 50<=obj["ms"]<=2000)
+    require(set(obj)=={"mode","ms","ops"} and type(obj["ms"]) is int and 16<=obj["ms"]<=2000)
     ops=obj["ops"]
     require(type(ops) is list and 1<=len(ops)<=32)
     tokens=0
@@ -41,6 +41,8 @@ def prepare(obj):
     return obj["ms"],ops
 
 def value(exp,t):
+    if len(exp)==1:
+        return t if exp[0]=="frame" else exp[0]
     stack=[]
     for op in exp:
         if type(op) is int:

@@ -37,7 +37,7 @@ Der Body von `/api/scene` ist JSON mit höchstens 4096 Bytes. Motive sind zunäc
 | Modus | Felder |
 |---|---|
 | `text` | `text` zentriert, muss auf die Matrix passen. `font` ist `classic` oder `mini`, `color` hat sechs Hex-Zeichen RRGGBB ohne #. |
-| `scroll` | Wie Text, bis 80 Zeichen nach Normalisierung. `ms` von 35 bis 500 pro Pixel, Standard 70. |
+| `scroll` | Wie Text, bis 80 Zeichen nach Normalisierung. `ms` von 16 bis 500 pro Pixel, Standard 70. |
 | `pixels` | `rgb` enthält sechs Hex-Zeichen pro LED (3072 für 512 RGB-Pixel). Erste Zeile von links nach rechts, dann die nächste Zeile. Pixelled übernimmt die physische Verkabelung. |
 | `led` | Der [LED-Editor](README.de.md#erste-animation) erzeugt geprüfte Zeichenbefehle. |
 | `off` | Keine weiteren Felder nötig. |
@@ -54,7 +54,7 @@ Alle Beispiele sind JSON für `POST /api/scene`. Wie bei Pixelbildern reicht der
 {"mode":"animation","palette":{"R":"ff3045","W":"fff1cb"},"frames":[[".R.","WWW"],["R..","WWW"],[".R.","WWW"],["..R","WWW"]],"ms":160,"loop":true}
 ```
 
-Jedes Bild wird zentriert. Die Zeilen innerhalb eines Bildes müssen gleich breit sein. Ein Punkt ist schwarz. Die Palette ordnet bis zu 32 einzelnen druckbaren ASCII-Zeichen außer Leerzeichen und Punkt je eine Farbe als RRGGBB zu. 2 bis 24 Bilder mit höchstens der konfigurierten Matrixgröße. `ms` ist die Dauer pro Bild von 50 bis 2000, Standard 120. `loop` ist standardmäßig aktiv.
+Jedes Bild wird zentriert. Die Zeilen innerhalb eines Bildes müssen gleich breit sein. Ein Punkt ist schwarz. Die Palette ordnet bis zu 32 einzelnen druckbaren ASCII-Zeichen außer Leerzeichen und Punkt je eine Farbe als RRGGBB zu. 2 bis 24 Bilder mit höchstens der konfigurierten Matrixgröße. `ms` ist die Dauer pro Bild von 16 bis 2000, Standard 120. `loop` ist standardmäßig aktiv.
 
 Das Web-Studio nutzt alternativ `packed` anstelle von `frames`. Hier steht in jedem String eine volle Matrix in Zeilenreihenfolge. Eine positive Dezimalzahl direkt vor einem Zeichen wiederholt es so oft, ohne Zahl genau einmal. Ziffern sind in dieser Variante als Palettensymbole gesperrt. Beispiel für zwei Bilder mit einem Pixel links oben und dann rechts unten.
 
@@ -163,3 +163,21 @@ Die Referenzimplementierung steht in `studio.py` in `Panel.sign` und `Panel.uplo
 | `/admin/fallback` | Laufenden Test verwerfen, sonst auf die USB-Grundversion wechseln |
 
 Die Route `/admin/zip` existiert nur im lokalen Studio. Es akzeptiert maximal 4 MB große ZIPs. Auf dem Pico wird kein ZIP entpackt.
+
+## Bildrate und Leistung ab Studio 0.2.0
+
+`GET /api/status` und `panel_status` liefern dieselben Messfelder. Beispiel für einen Test mit `panel_effect` oder dem entsprechenden HTTP-Aufruf auf `/api/scene` (bei MCP entfällt `mode`).
+
+```json
+{"mode":"effect","effect":"stars","ms":16}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `fps` | Gemessene Bildübergaben pro Sekunde. Während der ersten Messung `null`, im Stand oder bei Pause 0. Helligkeitsänderungen zählen nicht mit. |
+| `frame_ms` | Angeforderte Dauer in ms. 0 bedeutet Standbild oder Pause. 16 steht für das Ziel 60 FPS mit abwechselnden 16- und 17-ms-Intervallen. |
+| `viper` | Der schnelle Pixelled-Kern steht zur Verfügung. Einzelne Operationen können weiterhin Python nutzen. |
+| `parallel_mix` | Parallele Bildaufbereitung mit DMA ist aktiviert. |
+| `free` | Momentan freier Heap in Bytes. |
+
+Die Untergrenze von 16 ms gilt auch für Laufschrift, LED-Programme, Expertenprogramme und `panel_speed`. Nach einem Tempowechsel erneut messen. Eine Sekunde oder mindestens zwei Bildintervalle abwarten.

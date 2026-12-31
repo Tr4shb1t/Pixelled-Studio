@@ -82,7 +82,7 @@ async def run():
                     if not slots.pending and getattr(cfg,"SHOW_IP",True) and not d.error and not d.callback and d.mode!="off":
                         addr=wlan.ifconfig()[0]
                         intro=(d.spec,addr,d.m.text_width(addr,font="mini"),now)
-                    print("Pixelled Studio 0.1.2 | http://" + wlan.ifconfig()[0], "| RAM", gc.mem_free(), "Bytes")
+                    print("Pixelled Studio 0.2.0 | http://" + wlan.ifconfig()[0], "| RAM", gc.mem_free(), "Bytes")
                 except OSError:
                     await asyncio.sleep_ms(500)
             retry = now
@@ -102,6 +102,7 @@ async def run():
             elif x < -width:
                 intro=None
                 try:
+                    d.clock_reset()
                     d.draw()
                 except Exception as e:
                     d.fail(e)
@@ -110,13 +111,12 @@ async def run():
                 d.m.clear()
                 d.m.set_text(x,(d.m.height-5)//2,addr,(45,220,150),font="mini")
                 d.m.show()
-        if not intro and d.delay and time.ticks_diff(now, last) >= d.delay:
-            last = now
-            try:
-                d.draw()
-            except Exception as e:
-                d.fail(e)
-        await asyncio.sleep_ms(10)
+        try:
+            wait = 10 if intro else d.tick()
+        except Exception as e:
+            d.fail(e)
+            wait = 10
+        await asyncio.sleep_ms(wait)
 
 
 def usb_once():

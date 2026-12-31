@@ -22,6 +22,13 @@ async function generate(c){
   if(name==='Privat/web/studio.html'||(!withLibrary()&&name.startsWith('Pico/pixelled/')))continue;
   files[name]=decode(value);
  }
+ if(!fresh){
+  const ota={'LICENSE':decode(activeAssets['LICENSE-Pixelled.txt'])};
+  for(const [name,value] of Object.entries(activeAssets)){
+   if(name.startsWith('Pico/pixelled/'))ota[name.slice(5)]=decode(value);
+  }
+  files['Privat/Pixelled-'+selected.pixelled+'-Pico-W.zip']=new Uint8Array(await archive(ota).arrayBuffer());
+ }
  const [w,h]=size(c),values={W:w,H:h,PIN:c.pin,LED:c.bpp===4?'RGBW':'RGB',SALT:c.salt,ACCESS:c.access};
  const html=dec.decode(decode(activeAssets['Privat/web/studio.html'])).replace(/@@([A-Z]+)@@/g,(_,k)=>{check(Object.hasOwn(values,k),'Fehlende Studio-Komponente');return values[k]});
  files['Privat/web/studio.html']=html;files['Pico/studio.gz']=await gzip(bytes(html));
@@ -51,7 +58,7 @@ async function generate(c){
  '   Nur bei abgeschalteter Versorgung umstecken. Bestehende eigene Stromversorgung beachten.',
  '   https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf (Powering Pico W)',
  '2. Raspberry Pi Pico W mit MicroPython 1.29.0 in Thonny verbinden. Programm stoppen.',
- withLibrary()?'   Pixelled '+selected.pixelled+' ist für den Basis-Slot enthalten.':'   Pixelled '+selected.pixelled+' und eine bestehende Studio-Installation werden vorausgesetzt.',
+ withLibrary()?'   Pixelled '+selected.pixelled+' ist für den Basis-Slot enthalten.':'   Die bisherige Bibliothek bleibt aktiv. Studio 0.2.0 startet auch mit Pixelled 1.1.0.',
  '   Den INHALT von Pico mit allen Unterordnern ins Hauptverzeichnis hochladen.',
  '   Zuerst studio und ggf. pixelled samt Dateien, dann die übrigen Dateien, zuletzt main.py.',
  '   Keine anderen Dateien löschen. Bei bisheriger HTTPS-Version bleiben die alten TLS-Dateien ungenutzt.',
@@ -67,6 +74,8 @@ async function generate(c){
  '   Windows       py studio.py '+ip,
  '   http://127.0.0.1:8765/ öffnen. Mit Strg+C beenden. Nur vertrauenswürdigen Python-Code laden.',
  '   Im Expertenmodus ist voller Gerätezugriff einschließlich WLAN-Daten möglich.',
+ fresh?'':'   Bei älterer aktiver Bibliothek unter Bibliothek die Datei Privat/Pixelled-'+selected.pixelled+'-Pico-W.zip testen.',
+ fresh?'':'   Nach dem Neustart innerhalb von 120 Sekunden bestätigen, sonst wird der Test verworfen.',
  '5. MCP mit Strata oder Bionic',
  hot?'   Den Rechner mit dem Hotspot verbinden und http://192.168.4.1/mcp als URL verwenden.':'   Die Adresse im MCP-Client muss mit der aktuellen Pico-IP übereinstimmen.',
  c.preserve?'   Vorhandene MCP-Freigaben bleiben auf dem Pico. Bisherige private/mcp-*.key nach Privat kopieren.':
@@ -85,7 +94,7 @@ function label(){return {new:'Neuinstallation',edit:'Einrichtung bearbeiten',upd
 function review(c){
  const update=mode==='update';
  $('purpose').textContent=update?'main.py, studio/, studio.gz'+(withLibrary()?' und pixelled/':'')+' auf dem Pico ersetzen. Die Einstellungen bleiben erhalten.':'Das ZIP enthält die Pico-Dateien und einen privaten Ordner für deinen Rechner.';
- entries('review',[['Paket',label()],['Studio',selected.studio],['Pixelled',selected.pixelled+(withLibrary()?' · enthalten':' · vorausgesetzt')],['Gerät',c.host],['Panel',extent(c)+' · GP'+c.pin+' · '+(c.bpp===4?'RGBW':'RGB')],
+ entries('review',[['Paket',label()],['Studio',selected.studio],['Pixelled',selected.pixelled+(withLibrary()?' · enthalten':' · WLAN-Test im Ordner Privat')],['Gerät',c.host],['Panel',extent(c)+' · GP'+c.pin+' · '+(c.bpp===4?'RGBW':'RGB')],
  ['Betriebsart',c.netMode==='ap'?'Pico-Hotspot':'Heimnetz'],['WLAN',c.ssid],...(c.netMode==='ap'?[['Studio',apURL]]:[]),['Helligkeitsgrenze',update||base&&c.limit===base.limit?'Bleibt erhalten':c.limit+' / 255'],
  ['Benutzer',({key:'Anzeigeschlüssel',pass:'Studio-Passwort',locked:'Gesperrt'})[c.access]],
  ['KI-Zugriff',update||!changedMcp(c)?'Bleibt auf dem Pico':c.mcp?c.tools.length+' Werkzeuge':'Aus'],
@@ -108,6 +117,8 @@ function go(i){
  $('next').textContent=i===4?'ZIP erstellen':i===5?'Neue Einrichtung':'Weiter →';
  if(i===4)review(current());
  if(i===5){
+  $('otaHelp').hidden=mode==='new';
+  $('otaHelp').textContent='Wenn noch eine ältere Bibliothek läuft, im neuen Expertenmodus unter „Bibliothek“ die Datei Privat/Pixelled-'+selected.pixelled+'-Pico-W.zip testen. Innerhalb von 120 Sekunden bestätigen.';
   $('apHelp').hidden=$('hotspot').hidden;$('stationHelp').hidden=!$('hotspot').hidden;
   $('apKey').value=$('wifi').value=$('pw1').value=$('pw2').value='';base=null;$('importFile').value=''}
  refresh();window.scrollTo(0,0);

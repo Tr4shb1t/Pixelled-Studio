@@ -1,4 +1,4 @@
-"""Build the standalone offline setup file. Requires Pixelled 1.1.0 and mpy-cross 1.29.0."""
+"""Build the standalone offline setup file. Requires Pixelled 1.2.0 and mpy-cross 1.29.0."""
 import argparse
 import hashlib
 import base64
@@ -59,7 +59,7 @@ add("Pico/main.py",(root/"pico/main.py").read_bytes())
 add("LICENSE-MbedTLS.txt",(root/"vendor/mbedtls-LICENSE.txt").read_bytes())
 add("LICENSE-noble.txt",(root/"vendor/noble-LICENSE.txt").read_bytes())
 add("LICENSE-Pixelled.txt",(args.pixelled/"LICENSE").read_bytes())
-for name in "__init__ _fast _ops _output _pio core fonts graphics matrix stripe".split():
+for name in "__init__ _fast _native _ops _output _pio core fonts graphics matrix stripe".split():
     path=args.pixelled/"pico_w_mpy"/"pixelled"/(name+".mpy")
     add("Pico/pixelled/"+path.name,path.read_bytes())
 with tempfile.TemporaryDirectory() as tmp:
@@ -68,12 +68,12 @@ with tempfile.TemporaryDirectory() as tmp:
         obj=Path(tmp)/(src.stem+".mpy")
         subprocess.run([args.mpy_cross,"-s",src.name,"-o",str(obj),str(src)],check=True)
         add("Pico/studio/"+obj.name,obj.read_bytes())
-if args.catalog:
-    folder=root/"updates"
-    folder.mkdir(exist_ok=True)
+def catalogue(folder):
+    folder.mkdir(exist_ok=True,parents=True)
     packages={}
     index=folder/"stable.json"
-    previous=json.loads(index.read_bytes())["releases"] if index.exists() else []
+    stable=root/"updates"/"stable.json"
+    previous=json.loads(stable.read_bytes())["releases"] if stable.exists() else []
     entry={k:v for k,v in versions.items() if k!="setup"}
     for kind in ("studio","pixelled"):
         files={k:v for k,v in assets.items() if (k.startswith("Pico/pixelled/") or k=="LICENSE-Pixelled.txt")== (kind=="pixelled")}
@@ -91,6 +91,10 @@ if args.catalog:
     for digest, data in packages.items():
         (folder/(digest+".json")).write_bytes(data)
     index.write_text(json.dumps(dict(schema=1,setup=versions["setup"],releases=releases),indent=2)+"\n")
+# Keep test builds separate from the published compatibility list.
+catalogue(root/"dist/updates")
+if args.catalog:
+    catalogue(root/"updates")
 logic="\n".join(read("setup/"+f+".js") for f in ("archive","wizard","hotspot","updates","package"))
 logic="/*\n"+read("vendor/qr-LICENSE.txt")+"\n*/\n"+read("vendor/qr.js")+"\n"+logic
 result=read("setup/index.html").replace("@@LOGIC@@",logic).replace("@@CSS@@",read("setup/style.css")).replace("@@ASSETS@@",json.dumps(assets,separators=(",",":")))

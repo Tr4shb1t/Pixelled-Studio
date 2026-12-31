@@ -2,6 +2,13 @@
 
 **English** · [Deutsch](CHANGELOG.de.md) · [Home](README.md)
 
+## 0.2.0 · Pending hardware validation
+
+- Bundle Pixelled 1.2.0 including `_native.mpy`. Update packages include a separate library ZIP under `Privat`.
+- Keep 1.1.0 boot compatibility. Enable parallel mixing with 1.2.0 on DMA. Schedule frames at up to 60 FPS and reset missed deadlines after a stall.
+- Prepare short animations and effect sprites for bitmap rendering. Limit the frame cache to 12 KiB.
+- Report measured FPS, free heap, Viper and parallel mixing in Studio, HTTP and MCP. Preserve existing permissions for all nine tools.
+
 ## 0.1.2
 
 First public Studio release for Raspberry Pi Pico W, MicroPython 1.29.0 and Pixelled 1.1.0.

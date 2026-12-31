@@ -1,8 +1,10 @@
-# Pixelled Studio 0.1.2
+# Pixelled Studio 0.2.0
+
+**Pre-release build.** The 0.2.0 download links will become available after hardware testing and publication.
 
 **English** · [Deutsch](README.de.md)
 
-[**Download the setup wizard**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.1.2/Pixelled-Studio-Setup-0.1.2.html) · [API and MCP](API.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Tr4shb1t on GitHub](https://github.com/Tr4shb1t)
+[**Download the setup wizard**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html) · [API and MCP](API.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Tr4shb1t on GitHub](https://github.com/Tr4shb1t)
 
 **Draw pixel art, scroll text and run animations on a Raspberry Pi Pico W over Wi-Fi.** The Pico serves the editor and runs the display. Once a scene is running, you can close the browser. Save it as the startup scene to bring it back after a power cycle.
 
@@ -14,7 +16,7 @@
 
 ## Quick start
 
-Download **Pixelled-Studio-Setup-0.1.2.html** from the release. That single file includes the editor, Pico modules, [Pixelled 1.1.0](https://github.com/Tr4shb1t/Pixelled/releases/tag/v1.1.0) and local Python tools. It runs offline. The Pico needs [MicroPython 1.29.0 for Pico W](https://micropython.org/download/RPI_PICO_W/) installed separately.
+Download **Pixelled-Studio-Setup-0.2.0.html** from the release. That single file includes the editor, Pico modules, [Pixelled 1.2.0](https://github.com/Tr4shb1t/Pixelled/releases/tag/v1.2.0) and local Python tools. It runs offline. The Pico needs [MicroPython 1.29.0 for Pico W](https://micropython.org/download/RPI_PICO_W/) installed separately.
 
 | What you need | Supported configuration |
 |---|---|
@@ -57,7 +59,7 @@ def draw(m, frame, state):
     return 80
 ```
 
-The browser translates this restricted LED language into drawing commands. The Pico checks them again. Use integer expressions, `abs`, `frame`, dimensions and the drawing commands in the editor help. Programs are limited to 32 instructions, six shapes and a frame interval of 50–2000 ms. For full MicroPython use expert mode.
+The browser translates this restricted LED language into drawing commands. The Pico checks them again. Use integer expressions, `abs`, `frame`, dimensions and the drawing commands in the editor help. Programs are limited to 32 instructions, six shapes and a frame interval of 16–2000 ms. For full MicroPython use expert mode.
 
 Choose **Aktive Anzeige als Startbild** to save. **Panel aus** turns off the LEDs while Wi-Fi remains available. Send another scene to light them again.
 
@@ -85,7 +87,15 @@ Enable MCP during setup or in local expert mode. Start with **Status lesen** in 
 
 On home Wi-Fi replace the host in the URL. Try “Call panel_status with no arguments and report the free memory.” Check that an actual tool call appears. [API and tool examples](API.md) cover text, pixel art, brightness, animations and effects.
 
+## Check frame rate
+
+Open **Animation**, select **Nachtflug** and **60 FPS**, then click **An Panel senden**. The selected rate is a target. The Pico measures completed scene submissions to the display driver over at least one second. **Live** refreshes the readings every three seconds while the page is visible. **Status** requests a single reading. Compare the same scene at the same brightness. Wi-Fi activity, RGBW and complex effects may lower the result.
+
+**Viper** reports availability of Pixelled's accelerated core. **Parallel Mix** indicates whether Pixelled can compose the next frame while DMA sends the previous one. Pixelled disables this option if the extra buffer cannot be allocated. For 512 RGB LEDs the buffer uses 1536 bytes when needed.
+
 ## Updates
+
+**Moving from Studio 0.1.2.** Back up the board and private folder. Leave the base library checkbox clear. Transfer Studio over USB and verify that 0.2.0 starts with your existing library. Copy any current `mcp-*.key` files from the backup to the new `Privat` directory. Run expert mode from there, open **Bibliothek** and try the included `Pixelled-1.2.0-Pico-W.zip`. Confirm within 120 seconds after checking the display. This preserves the previous base slot.
 
 | Task | Procedure |
 |---|---|
@@ -110,6 +120,6 @@ On home Wi-Fi replace the host in the URL. Try “Call panel_status with no argu
 
 ## Project and AI assistance
 
-[Tr4shb1t](https://github.com/Tr4shb1t) develops Pixelled Studio separately from the Pixelled graphics library. ChatGPT by OpenAI assisted with design, code, tests and documentation. Hardware checks used a Pico W with two 32 × 8 RGB panels. The Bionic check covered tool discovery and status. See [build and tests](docs/build.md) and [third-party notices](docs/licenses.md).
+[Tr4shb1t](https://github.com/Tr4shb1t) develops Pixelled Studio separately from the Pixelled graphics library. ChatGPT by OpenAI assisted with design, code, tests and documentation. Hardware checks for 0.1.2 used a Pico W with two 32 × 8 RGB panels. The Bionic check covered tool discovery and status. See [build and tests](docs/build.md) and [third-party notices](docs/licenses.md).
 
 Report issues [on GitHub](https://github.com/Tr4shb1t/Pixelled-Studio/issues) with board, versions and steps to reproduce. Remove passwords, tokens and identifying network details. Never attach a generated installation ZIP.

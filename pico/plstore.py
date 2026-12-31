@@ -3,8 +3,9 @@ import os
 import hashlib
 import binascii
 
-MODULES = ("__init__", "_fast", "_ops", "_output", "_pio",
+LEGACY = ("__init__", "_fast", "_ops", "_output", "_pio",
            "core", "fonts", "graphics", "matrix", "stripe")
+MODULES = LEGACY + ("_native",)
 
 
 def read(path, default=""):
@@ -69,10 +70,11 @@ class Slots:
         if self.pending or self.reboot or type(manifest) is not dict:
             raise ValueError("Update gesperrt")
         ext = ".mpy" if "__init__.mpy" in manifest else ".py"
-        if len(manifest) != len(MODULES):
+        modules = MODULES if "_native" + ext in manifest else LEGACY
+        if len(manifest) != len(modules):
             raise ValueError("Modulsatz passt nicht")
         total = 0
-        for mod in MODULES:
+        for mod in modules:
             item = manifest.get(mod + ext)
             if type(item) is not list or len(item) != 2:
                 raise ValueError("Modul fehlt")

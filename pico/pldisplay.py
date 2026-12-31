@@ -5,11 +5,13 @@ import plhw as hw
 import json
 from plstore import read, atomic, remove
 try:
-    from time import ticks_ms, ticks_diff
+    from time import ticks_ms, ticks_diff, ticks_add
 except ImportError:
     from time import monotonic
     def ticks_ms():
         return int(monotonic()*1000)
+    def ticks_add(a, b):
+        return a+b
     def ticks_diff(a, b):
         return a-b
 
@@ -86,8 +88,10 @@ def matrix(px, pin, light):
             finally:
                 self.master = frame_cap
 
+    # An existing base slot can still contain 1.1.0 during an OTA trial.
+    options = {"parallel_mix": True} if hasattr(px.PixelLED, "parallel_mix") else {}
     return StudioMatrix(pin,layout=hw.LAYOUT,starts=hw.STARTS,panel_width=hw.PW,
-                        panel_height=hw.PH,bpp=hw.BPP,rows=hw.ROWS,keep_colors=False)
+                        panel_height=hw.PH,bpp=hw.BPP,rows=hw.ROWS,keep_colors=False,**options)
 
 
 def normal(text):
@@ -132,11 +136,14 @@ def validate(scene, m, limit, level):
     if type(color) is not str or len(color) != 6:
         raise ValueError("Farbe RRGGBB")
     color = tuple(binascii.unhexlify(color))
-    speed = number(scene.get("ms", 70), 35, 500)
-    w = m.text_width(text, font=font)
+    speed = number(scene.get("ms", 70), 16, 500)
+    if hasattr(m, "text_size"):
+        w, h = m.text_size(text, font)
+    else:
+        w, h = m.text_width(text, font=font), 5 if font=="mini" else 7
     if mode == "text" and w > m.width:
         raise ValueError("Text zu breit. Laufschrift verwenden.")
-    return (mode, level, text, font, color, speed, w)
+    return (mode, level, text, font, color, speed, w, h)
 
 
 class Display:
@@ -152,10 +159,58 @@ class Display:
         self.frame = 0
         self.delay = 0
         self.state = {}
+        self.clock_reset()
         self.error = ""
         self.m._layers[:] = []
         self.m.set_default_brightness(255)
         self.m.clear()
+
+    def clock_reset(self):
+        self.due = None
+        self.fraction = 0
+        self.fps = None if self.delay else 0
+        self.since = None
+        self.samples = 0
+
+    def _schedule(self, now):
+        # 16 requests the capped 60 Hz cadence. Alternate 16/17 ms without
+        # ever accumulating a backlog when rendering or HTTP stalls the loop.
+        if not self.delay:
+            self.clock_reset()
+            return
+        step = self.delay
+        if step == 16:
+            self.fraction += 2
+            if self.fraction >= 3:
+                self.fraction -= 3
+                step += 1
+        if self.due is None or ticks_diff(now, self.due) >= step:
+            self.due = now
+        self.due = ticks_add(self.due, step)
+
+    def _sample(self, now):
+        # Count completed scene submissions, excluding slider refreshes.
+        if self.since is None:
+            self.since = now
+            self.fps = None
+            return
+        self.samples += 1
+        elapsed = ticks_diff(now, self.since)
+        if elapsed >= 1000:
+            self.fps = ((self.samples * 10000 + elapsed//2)//elapsed)/10
+            self.since = now
+            self.samples = 0
+
+    def tick(self):
+        if not self.delay:
+            return 10
+        now = ticks_ms()
+        if self.due is None or ticks_diff(now, self.due) >= 0:
+            self.draw()
+            if not self.delay:
+                return 10
+            now = ticks_ms()
+        return max(1, min(10, ticks_diff(self.due, now)))
 
     def motion(self):
         if self.mode not in ("animation","effect"):
@@ -169,7 +224,7 @@ class Display:
             raise ValueError("Keine Animation aktiv")
         mode = obj["mode"]
         if mode=="speed" and set(obj)=={"mode","ms"}:
-            ms = number(obj["ms"],50,2000)
+            ms = number(obj["ms"],16,2000)
             self.raw["ms"] = ms
             if self.delay:
                 self.delay = ms
@@ -181,6 +236,9 @@ class Display:
             self.delay = self.raw.get("ms",120)
         else:
             raise ValueError("Animationssteuerung ungueltig")
+        self.clock_reset()
+        if self.delay:
+            self._schedule(ticks_ms())
 
     def scene(self, obj):
         if type(obj) is dict and obj.get("mode") in ("stop","resume","speed"):
@@ -209,12 +267,13 @@ class Display:
         self.draw()
 
     def draw(self):
+        started = ticks_ms()
         m = self.m
         m.clear()
         if self.callback:
             m.master = 255
             delay = self.callback(m, self.frame, self.state)
-            self.delay = number(delay, 35, 5000) if delay is not None else 0
+            self.delay = number(delay, 16, 5000) if delay is not None else 0
             m.master = number(m.master, 0, 255)
         else:
             s = self.spec
@@ -235,9 +294,12 @@ class Display:
                 if self.mode == "scroll":
                     self.delay = s[5]
                     x = m.width-1-self.frame % (m.width+s[6]+1)
-                y = (m.height-(5 if s[3] == "mini" else 7))//2
+                y = (m.height-s[7])//2
                 m.set_text(x, y, s[2], s[4], font=s[3])
         m.show()
+        self._schedule(started)
+        if self.delay:
+            self._sample(ticks_ms())
         self.frame = (self.frame + 1) % 10000000
 
     def brightness(self, obj):

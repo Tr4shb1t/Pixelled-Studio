@@ -152,8 +152,9 @@ const motionUI=(()=>{
   $('aCustomLine').hidden=weather;
   $('aAmount').textContent=$('aCount').value;
   $('aVX').textContent=$('aDX').value+' px';$('aVY').textContent=$('aDY').value+' px';
-  $('aFPS').textContent=(1000/ms()).toLocaleString('de-DE',{maximumFractionDigits:1})+' Bilder/s';
-  $('aTime').textContent=ms()+' ms';$('aUndo').disabled=!history.length;
+  for(const button of $('aRates').children)button.setAttribute('aria-pressed',String(Number(button.dataset.ms)===ms()));
+  $('aFPS').textContent='Ziel '+Math.min(60,1000/ms()).toLocaleString('de-DE',{maximumFractionDigits:1})+' FPS';
+  $('aTime').textContent=ms()===16?'≈16,7 ms':ms()+' ms';$('aUndo').disabled=!history.length;
   $('aDelete').disabled=frames.length<=2;$('aCopy').disabled=$('aNew').disabled=frames.length>=24;
   cv.style.cursor=effects?'default':'crosshair';
   let n=0,error='';current=null;
@@ -182,7 +183,7 @@ const motionUI=(()=>{
    else if(idx===frames.length-1&&!$('aLoop').checked){play(false);return}
    else idx=(idx+1)%frames.length;
    preview()
-  },ms())
+  },Math.max(ms(),1000/60))
  }
  function switchMode(value){
   play(false);effects=value;tick=0;sync();
@@ -245,6 +246,9 @@ const motionUI=(()=>{
   $('aTint').value=({snow:'#b6eaff',stars:'#ffdc95',pulse:'#ff3561',bounce:'#62ee96',fly:'#70e8fb'})[k];
   $('aDY').value=k==='bounce'?'1':'0';$('aCustom').checked=false;switchMode(true)
  };
+ for(const button of $('aRates').children)button.onclick=()=>{
+  $('aMs').value=button.dataset.ms;sync();if(playing)play(true)
+ };
  $('aFrames').onclick=()=>switchMode(false);$('aEffects').onclick=()=>switchMode(true);
  $('aPlay').onclick=()=>play(!playing);
  for(const key of ['Ms','Loop','Tint','Count','DX','DY','Custom'])$('a'+key).oninput=()=>{
@@ -261,7 +265,7 @@ const motionUI=(()=>{
  function status(s){
   live=s.motion;$('aLive').hidden=!live;
   $('aPause').textContent=live?.paused?'Panel fortsetzen':'Panel pausieren';
-  $('aState').textContent=!s.animations?'Zuerst das Animationsupdate installieren.':live?'Pico · '+(live.paused?'pausiert':'läuft')+' · '+live.ms+' ms':'';
+  $('aState').textContent=!s.animations?'Zuerst das Animationsupdate installieren.':live?'Pico · '+(live.paused?'pausiert':'läuft')+' · '+(live.ms===16?'Ziel 60 FPS':live.ms+' ms'):'';
   if(ready&&tab==='animation')sync()
  }
  $('aExport').onclick=()=>{
@@ -279,7 +283,7 @@ const motionUI=(()=>{
    const o=JSON.parse(await file.text());
    if(o.type!=='pixelled-motion-1'||(o.w??32)!==W||(o.h??16)!==H||!Array.isArray(o.frames)||!valid(o.frames.length,2,24)||
       !o.frames.every(f=>typeof f==='string'&&f.length===W*H*6&&/^[a-f0-9]+$/i.test(f))||!valid(o.idx,0,o.frames.length-1)||
-      !valid(o.dx,-3,3)||!valid(o.dy,-3,3)||!valid(o.ms,50,2000)||o.ms%10||!valid(o.density,1,64)||
+      !valid(o.dx,-3,3)||!valid(o.dy,-3,3)||!valid(o.ms,16,2000)||!valid(o.density,1,64)||
       !Object.keys(names).includes(o.kind)||typeof o.tint!=='string'||!/^#[0-9a-f]{6}$/i.test(o.tint)||
       ![o.custom,o.loop,o.effects].every(b=>typeof b==='boolean'))throw Error();
    play(false);snap();frames=o.frames.map(f=>f.toLowerCase().match(/.{6}/g));idx=o.idx;

@@ -17,6 +17,8 @@ pico.mkdir()
 for name in ("new","ap"):
     with zipfile.ZipFile("tmp/"+name+".zip") as z:
         z.extractall()
+if not (Path(os.environ["PL_PIXELLED"])/"pixelled/_native.py").exists():
+    (pico/"pixelled/_native.mpy").unlink()
 for src in (Path(os.environ["PL_PIXELLED"])/"pixelled").glob("*.py"):
     shutil.copy(src,pico/"pixelled")
 with socket.socket() as sock:
@@ -109,7 +111,24 @@ with sync_playwright() as pw:
  ready()
  assert p.inner_text('#connect')=='Abmelden'
  go('send','pixels')
- tab('animation');go('aSend','animation')
+ tab('animation')
+ p.click('#aRates [data-ms="16"]')
+ assert p.input_value('#aMs')=='16' and '60 FPS' in p.inner_text('#aFPS')
+ go('aSend','animation')
+ p.wait_for_function("document.getElementById('rate').textContent.includes('FPS')")
+ print("Simulated display",p.inner_text('#metrics'))
+ assert panel.request('/api/status')['frame_ms']==16
+ p.set_viewport_size(dict(width=390,height=844))
+ assert p.evaluate("document.documentElement.scrollWidth===innerWidth")
+ p.set_viewport_size(dict(width=1270,height=920))
+ go('aPause')
+ assert p.inner_text('#rate')=='Standbild'
+ go('aPause')
+ p.click('#aRates [data-ms="50"]')
+ go('aSpeed')
+ assert panel.request('/api/status')['frame_ms']==50
+ p.click('#aEffects')
+ go('aSend','effect')
  tab('code');go('run','led');go('save','led')
  p.fill('#source','def draw(m, frame, state):\n    import os\n    return 100')
  go('run');assert 'Zeile' in p.inner_text('#msg')
@@ -131,5 +150,14 @@ with sync_playwright() as pw:
  assert not errors,errors
  print('browser integration OK')
  b.close()
+# Stage the actual RP2040 files through signed requests. Unix MicroPython
+# cannot run RP2040 native code, so verify the trial ticket and bytes only.
+ota=Path("Privat/Pixelled-1.2.0-Pico-W.zip").read_bytes()
+assert panel.upload(ota)=={"restarting":True}
+assert (pico/"pl.trial").read_text()=="A"
+for name,value in studio.package(ota).items():
+ assert (pico/"pl_A"/"pixelled"/name).read_bytes()==value
+print('Signed OTA to inactive slot OK')
+stop()
 server.shutdown()
 server.server_close()

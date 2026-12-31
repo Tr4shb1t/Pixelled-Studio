@@ -1,5 +1,6 @@
 """Bounded RGB motion for the selected panel. All input is data."""
 import binascii
+import gc
 from plhw import W,H
 
 EFFECTS = ("pulse", "snow", "stars", "bounce", "fly")
@@ -61,9 +62,57 @@ def runs(data):
     check(n==0, "Incomplete run")
 
 
+def rasters(frames, pal, packed):
+    # Limit the retained cache to eight 32x16 RGB frames. Leave space for
+    # network requests, native code and the previous scene during a switch.
+    needed = 3*W*H*len(frames)
+    if needed > 12288 or (hasattr(gc,"mem_free") and gc.mem_free() < needed+32768):
+        return None
+    try:
+        images = []
+        colors = {key:bytes(value) for key,value in pal.items()}
+        for frame in frames:
+            if packed:
+                data = bytearray(3*W*H)
+                pos = 0
+                for n, c in runs(frame):
+                    end = pos+3*n
+                    if c != ".":
+                        data[pos:end] = colors[c]*n
+                    pos = end
+            else:
+                data = raster(frame, colors)
+            images.append(data)
+        return images
+    except MemoryError:
+        return None
+
+
+def raster(rows, colors):
+    data = bytearray(3*len(rows)*len(rows[0]))
+    pos = 0
+    for row in rows:
+        for c in row:
+            if c != ".":
+                data[pos:pos+3] = colors[c]
+            pos += 3
+    return data
+
+
+def background():
+    data = bytearray(3*W*H)
+    for i in range(W):
+        a=min(H-1,H*7//16+abs(i-W//5),H*6//16+abs(i-W*23//32))
+        for j in range(a,H):
+            c=(160,204,238) if j==a and a<=H*9//16 else ((30,54,104) if j-a<4 else (17,25,60))
+            pos = 3*(j*W+i)
+            data[pos:pos+3] = bytes(c)
+    return data
+
+
 def prepare(obj):
     mode = obj["mode"]
-    integer(obj.get("ms",120),50,2000)
+    integer(obj.get("ms",120),16,2000)
     if mode=="animation":
         check(all(k in ("mode","frames","packed","palette","ms","loop") for k in obj))
         check(type(obj.get("loop",True)) is bool and ("frames" in obj)!=("packed" in obj))
@@ -81,7 +130,7 @@ def prepare(obj):
                 check(size==W*H, "Frame size mismatch")
             else:
                 bitmap(f,pal)
-        return (mode, frames, pal, packed)
+        return (mode, frames, pal, packed, rasters(frames,pal,packed))
     check(mode=="effect" and all(k in ("mode","effect","color","ms","density","dx","dy",
                                       "rows","palette","x","y") for k in obj))
     kind = obj.get("effect")
@@ -104,7 +153,21 @@ def prepare(obj):
     y = integer(obj.get("y",(H-len(rows))//2),0,H-len(rows))
     if kind=="bounce":
         check((dx and len(rows[0])<W) or (dy and len(rows)<H), "Sprite has no room to move")
-    return (mode,kind,tint,density,dx,dy,rows,pal,x,y)
+    image = None
+    if kind == "pulse" and len(pal)==1:
+        # A single mask and one color per frame preserve exact pulse rounding.
+        stride = (len(rows[0])+7)//8
+        mask = bytearray(stride*len(rows))
+        for j,row in enumerate(rows):
+            for i,c in enumerate(row):
+                if c!=".":
+                    mask[j*stride+i//8] |= 128 >> (i%8)
+        image = mask, next(iter(pal.values()))
+    elif kind == "snow":
+        image = background()
+    elif kind in ("bounce","fly"):
+        image = raster(rows, {c:bytes(v) for c,v in pal.items()})
+    return (mode,kind,tint,density,dx,dy,rows,pal,x,y,image)
 
 
 def shade(col,v):
@@ -126,21 +189,36 @@ def reflect(v,span):
 
 def render(m,s,t):
     if s[0]=="animation":
-        f=s[1][t%len(s[1])]
+        index=t%len(s[1])
+        f=s[1][index]
+        if s[4] is not None:
+            w,h=(W,H) if s[3] else (len(f[0]),len(f))
+            m.set_pixel_bitmap_rgb((W-w)//2,(H-h)//2,w,h,s[4][index])
+            return
         if s[3]:
             i=0
             for n,c in runs(f):
                 if c!=".":
                     col=s[2][c]
-                    for p in range(i,i+n):
-                        m.set_pixel(p%W,p//W,col)
+                    p=i
+                    while p<i+n:
+                        x=p%W
+                        count=min(W-x,i+n-p)
+                        if count==1:
+                            m.set_pixel(x,p//W,col)
+                        else:
+                            m.set_pixel_line_horizontal(x,p//W,count,col)
+                        p+=count
                 i+=n
         else:
             sprite(m,f,s[2],(W-len(f[0]))//2,(H-len(f))//2)
         return
-    _,kind,col,count,dx,dy,rows,pal,x,y=s
+    _,kind,col,count,dx,dy,rows,pal,x,y,image=s
     if kind=="pulse":
-        sprite(m,rows,pal,x,y,BEAT[t%16])
+        if image is None:
+            sprite(m,rows,pal,x,y,BEAT[t%16])
+        else:
+            m.set_pixel_bitmap(x,y,len(rows[0]),len(rows),image[0],shade(image[1],BEAT[t%16]))
     elif kind=="bounce" or kind=="fly":
         w,h=len(rows[0]),len(rows)
         if kind=="bounce":
@@ -148,13 +226,9 @@ def render(m,s,t):
         else:
             x=(x+t*dx+w)%(W+w)-w
             y=(y+t*dy+h)%(H+h)-h
-        sprite(m,rows,pal,x,y)
+        m.set_pixel_bitmap_rgb(x,y,w,h,image)
     elif kind=="snow":
-        for i in range(W):
-            a=min(H-1,H*7//16+abs(i-W//5),H*6//16+abs(i-W*23//32))
-            for j in range(a,H):
-                c=(160,204,238) if j==a and a<=H*9//16 else ((30,54,104) if j-a<4 else (17,25,60))
-                m.set_pixel(i,j,c)
+        m.set_pixel_bitmap_rgb(0,0,W,H,image)
         for i in range(count):
             u=t//(1+i%3)
             m.set_pixel((i*13+i*i*2+u//5)%W,(i*7+i//4+u)%H,shade(col,255-60*(i%3)))

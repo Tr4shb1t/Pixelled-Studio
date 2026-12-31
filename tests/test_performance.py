@@ -1,0 +1,126 @@
+"""Frame clock, bounded memory, MCP and upgrade compatibility."""
+import io
+import json
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+import sys
+import pixelled
+from studio import MODULES, ROOT, package
+
+sys.path.insert(0,str(ROOT / "pico"))
+import planim
+from plapp import App
+from plmcp import MCP, TOOLS, schema
+from plstore import Slots
+
+
+class StudioPerformance(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir,os.getcwd())
+        os.chdir(tmp.name)
+        self.app=App(pixelled,Slots(),None,64,lambda:None)
+        self.d=self.app.display
+
+    def test_deadlines(self):
+        d=self.d
+        with patch("pldisplay.ticks_ms",return_value=0) as clock:
+            d.scene(dict(mode="effect",effect="fly",ms=16))
+            self.assertIsNone(self.app.status()["fps"])
+            for i in range(60):
+                clock.return_value=d.due
+                self.assertGreaterEqual(d.tick(),1)
+            self.assertEqual(clock.return_value,1000)
+            self.assertEqual(d.fps,60)
+            clock.return_value=1500
+            d.tick()
+            self.assertEqual(d.frame,62)
+            self.assertGreater(d.due,1500)
+            d.scene(dict(mode="stop"))
+            self.assertEqual(d.fps,0)
+            d.scene(dict(mode="resume"))
+            self.assertIsNone(d.fps)
+            d.scene(dict(mode="off"))
+            self.assertEqual(d.fps,0)
+
+    def test_rollover(self):
+        def diff(a,b):
+            return ((a-b+2048)%4096)-2048
+        with patch("pldisplay.ticks_ms",return_value=4050) as clock, \
+             patch("pldisplay.ticks_add",side_effect=lambda a,b:(a+b)%4096), \
+             patch("pldisplay.ticks_diff",side_effect=diff):
+            self.d.scene(dict(mode="scroll",text="W",ms=50))
+            for n in range(1,21):
+                clock.return_value=(4050+50*n)%4096
+                self.d.tick()
+            self.assertEqual(self.d.fps,20)
+
+    def test_actual_rate(self):
+        with patch("pldisplay.ticks_ms",return_value=0) as clock:
+            self.d.program("def draw(m,frame,state): return 16")
+            for n in range(1,26):
+                clock.return_value=40*n
+                self.d.tick()
+            self.assertEqual(self.d.fps,25)
+            self.d.brightness(dict(brightness=9))
+            self.assertEqual(self.d.frame,26)
+
+    def test_mcp(self):
+        m=MCP(self.app)
+        m.configure(dict(enabled=True,tools=list(TOOLS),digest="a"*64))
+        for tool in ("panel_text","panel_animation","panel_effect","panel_speed"):
+            self.assertEqual(schema(tool)["inputSchema"]["properties"]["ms"]["minimum"],16)
+        m.call("panel_effect",dict(effect="stars",ms=16))
+        status=json.loads(m.call("panel_status",{})["content"][0]["text"])
+        for k in ("viper","parallel_mix","fps","frame_ms","free"):
+            self.assertIn(k,status)
+        self.assertEqual(status["frame_ms"],16)
+        with self.assertRaises(ValueError):
+            m.call("panel_speed",dict(ms=15))
+        m.call("panel_speed",dict(ms=17))
+        self.assertEqual(self.d.delay,17)
+
+    def test_cache(self):
+        for data in (dict(packed=["3.507X2.","2X510."]),dict(frames=[["X.X"],[".X","X."]])):
+            obj=dict(mode="animation",palette={"X":"532abc"},ms=16,**data)
+            self.d.scene(obj)
+            cached=self.d.spec[2]
+            self.assertIsNotNone(cached[4])
+            with patch.object(planim.gc,"mem_free",return_value=1000,create=True):
+                fallback=planim.prepare(obj)
+            self.assertIsNone(fallback[4])
+            for t in (0,1):
+                m=self.d.m
+                m.clear()
+                planim.render(m,cached,t)
+                expected=bytes(m.buf)
+                m.clear()
+                planim.render(m,fallback,t)
+                self.assertEqual(expected,bytes(m.buf))
+
+    def test_boundary(self):
+        for scene in [dict(mode="led",ops=[["dot",None,[0],[0],[1],[2],[3]]]),
+                      dict(mode="effect",effect="pulse"),dict(mode="scroll",text="A")]:
+            self.d.scene(dict(scene,ms=16))
+            self.assertEqual(self.d.delay,16)
+            for ms in (True,15,-1,16.0):
+                with self.assertRaises(ValueError):
+                    self.d.scene(dict(scene,ms=ms))
+
+    def test_module_sets(self):
+        def data(version,native):
+            buf=io.BytesIO()
+            with zipfile.ZipFile(buf,"w") as z:
+                for mod in MODULES:
+                    if mod=="_native" and not native:
+                        continue
+                    z.writestr("pixelled/"+mod+".py",version)
+            return buf.getvalue()
+        self.assertEqual(len(package(data("1.1.0",False))),10)
+        self.assertEqual(len(package(data("1.2.0",True))),11)
+        with self.assertRaises(ValueError):
+            package(data("1.2.0",False))

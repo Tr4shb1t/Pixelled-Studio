@@ -35,7 +35,7 @@ The root page is public. Display calls accept a display key or, in password mode
 | Scene mode | Parameters |
 |---|---|
 | `text` | Centered `text` must fit. Use `classic` or `mini` for `font` and six hex digits RRGGBB for `color`. |
-| `scroll` | Up to 80 characters after normalization. `ms` is 35–500 per pixel, default 70. |
+| `scroll` | Up to 80 characters after normalization. `ms` is 16–500 per pixel, default 70. |
 | `pixels` | `rgb` contains six hex digits per LED, in rows from top left. The library handles physical wiring. |
 | `led` | Use the [LED editor](README.md#first-animation) to generate validated drawing operations. |
 | `off` | Stops the scene and preserves the global setting. |
@@ -44,7 +44,7 @@ Supported text includes A–Z, 0–9, spaces and `:!?<>-+./%=°ÄÖÜ`. Lowercas
 
 ## Animations
 
-Send each JSON example to `POST /api/scene`. Use 2–24 centered frames. Each frame must fit the configured matrix and have equal-width rows. A dot means black. Map up to 32 individual printable ASCII symbols, excluding dots and spaces, to RGB colors. Frame duration is 50–2000 ms, default 120. Looping defaults to true.
+Send each JSON example to `POST /api/scene`. Use 2–24 centered frames. Each frame must fit the configured matrix and have equal-width rows. A dot means black. Map up to 32 individual printable ASCII symbols, excluding dots and spaces, to RGB colors. Frame duration is 16–2000 ms, default 120. Looping defaults to true.
 
 ```json
 {"mode":"animation","palette":{"R":"ff3045","W":"fff1cb"},"frames":[[".R.","WWW"],["R..","WWW"],[".R.","WWW"],["..R","WWW"]],"ms":160,"loop":true}
@@ -104,3 +104,21 @@ See [Panel.sign and Panel.upload](studio.py). Each POST needs a fresh challenge.
 | `/admin/begin` | Library manifest of module names, lengths and SHA-256 digests. |
 | `/admin/chunk/<name>/<offset>` | Up to 3072 bytes for an allowed module. |
 | `/admin/launch`, `/admin/confirm`, `/admin/fallback` | Start trial, accept trial or reject it. Outside a trial fallback selects the base library. |
+
+## Performance in Studio 0.2.0
+
+`GET /api/status` and `panel_status` expose the same performance fields. Send this example to `/api/scene` or omit `mode` and call `panel_effect`.
+
+```json
+{"mode":"effect","effect":"stars","ms":16}
+```
+
+| Field | Meaning |
+|---|---|
+| `fps` | Measured scene submissions per second. Initially `null`, 0 on static or paused scenes. Brightness changes do not count. |
+| `frame_ms` | Requested interval in ms. 0 indicates a static or paused scene. 16 requests a 60 FPS cadence using a mix of 16 and 17 ms intervals. |
+| `viper` | Pixelled accelerated core available. Individual operations can still use Python. |
+| `parallel_mix` | Concurrent composition and DMA output enabled. |
+| `free` | Current free heap in bytes. |
+
+The same 16 ms minimum applies to scrolling, LED programs, expert callbacks and `panel_speed`. After changing speed allow at least one second and two frame intervals for a fresh reading.

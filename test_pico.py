@@ -19,7 +19,11 @@ def check(panel, private=ROOT):
     print("Expertenzugang OK ·", round((time.monotonic()-start)*1000), "ms")
     print("Studio", status["studio"], "· Pixelled", status["version"], "· Slot", status["slot"])
     print("Anzeige", status["mode"], "· RAM", status["free"], "Bytes · WLAN", status.get("wifi"))
-    if status["studio"] != expected["studio"] or status["version"] != expected["pixelled"]:
+    print("Ausgabe",status["backend"],"· Viper",status.get("viper"),"· Parallel Mix",status.get("parallel_mix"),
+          "· FPS",status.get("fps") if status.get("fps") is not None else "Messung läuft")
+    upgrading = (not expected.get("libraryIncluded",True) and status["version"]=="1.1.0"
+                 and expected["pixelled"]=="1.2.0")
+    if status["studio"] != expected["studio"] or (status["version"] != expected["pixelled"] and not upgrading):
         raise ValueError("Versionsstand weicht vom Testpaket ab.")
     if status["trial"] or status["error"] or not status.get("animations") or not status.get("wifi"):
         raise ValueError("Testlauf, Fehler oder fehlende Funktionen. Status im Studio prüfen.")
@@ -50,10 +54,14 @@ def check(panel, private=ROOT):
         if "panel_status" in names:
             rpc = panel.rpc(mcp_local.access(panel,private),3,"tools/call",
                             {"name":"panel_status","arguments":{}},result["protocol"])
-            if rpc.get("isError") or json.loads(rpc["content"][0]["text"])["studio"]!=expected["studio"]:
+            data = {} if rpc.get("isError") else json.loads(rpc["content"][0]["text"])
+            if data.get("studio")!=expected["studio"] or not all(k in data for k in ("viper","parallel_mix","fps","frame_ms")):
                 raise ValueError("MCP-Status stimmt nicht überein.")
             print("panel_status OK")
         print("MCP OK ·", len(names), "Werkzeuge")
+    if upgrading:
+        print("Studio OK. Noch Pixelled 1.1.0 aktiv. Unter Bibliothek Pixelled-1.2.0-Pico-W.zip testen.")
+        return
     print("Gerätetest OK. Bitte die Anzeige und die Browser-Anmeldung noch selbst prüfen.")
 
 

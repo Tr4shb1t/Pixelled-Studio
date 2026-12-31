@@ -20,7 +20,7 @@
    <p>Alt+↑/↓ verschiebt Zeilen. Strg+D dupliziert sie. Strg+Ö oder Strg+/ schaltet Kommentare um. Strg+Z und Strg+Umschalt+Z gehen zurück und vor. Strg+S lädt das Programm herunter. Auf dem Mac funktioniert auch ⌘ statt Strg.</p>
   </details>
  </div>
- <div class="card"><h2>Auf dem Pico ausführen</h2><div id="accessHelp"><p>Studio ruft <code>draw(m, frame, state)</code> pro Bild auf. <code>m</code> ist deine Matrix, <code>state</code> ein Wörterbuch für diesen Lauf.</p><p>Gib 35 bis 5000 Millisekunden bis zum nächsten Bild zurück. Ohne Wert bleibt das Motiv stehen. Studio übernimmt <code>clear()</code> und <code>show()</code>.</p>
+ <div class="card"><h2>Auf dem Pico ausführen</h2><div id="accessHelp"><p>Studio ruft <code>draw(m, frame, state)</code> pro Bild auf. <code>m</code> ist deine Matrix, <code>state</code> ein Wörterbuch für diesen Lauf.</p><p>Gib 16 bis 5000 Millisekunden bis zum nächsten Bild zurück. 16 entspricht maximal 60 FPS. Ohne Wert bleibt das Motiv stehen. Studio übernimmt <code>clear()</code> und <code>show()</code>.</p>
  <div class="notice">Nur eigenen oder geprüften Code starten. Er hat vollen Zugriff auf den Pico und seine Zugangsdaten.</div>
  </div><button id="run" class="send wide">Programm testen</button></div>
 </section>

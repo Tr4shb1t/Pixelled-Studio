@@ -146,7 +146,7 @@ input::file-selector-button{color:var(--ink);background:var(--inset);padding:5px
 <div id="textForm" hidden><h2>Text</h2><label for="text">Nachricht</label><input id="text" value="PIXEL" maxlength="80">
 <div class="row"><div style="flex:1"><label for="font">Schrift</label><select id="font"><option value="classic">Classic</option><option value="mini">Mini</option></select></div>
 <div style="flex:1.2"><label for="mode">Anzeige</label><select id="mode"><option value="text">Zentriert</option><option value="scroll">Laufschrift</option></select></div></div>
-<div id="speed" hidden><label class="spread" for="ms">Schrittdauer<output id="delay"></output></label><input type="range" id="ms" min="35" max="500" step="5" value="70"></div></div>
+<div id="speed" hidden><label class="spread" for="ms">Schrittdauer<output id="delay"></output></label><input type="range" id="ms" min="16" max="500" step="1" value="70"></div></div>
 <label for="color" class="spread">Farbe <span class="row"><output id="hex"></output><input type="color" id="color" value="#ff6633"></span></label>
 <div class="colors" id="palette"></div>
 
@@ -155,11 +155,19 @@ input::file-selector-button{color:var(--ink);background:var(--inset);padding:5px
 @@ANIMATION_HTML@@
 @@EDITOR_HTML@@
 @@MCP_HTML@@
-<section id="library" class="layout" hidden><div class="card"><h2>Pixelled aktualisieren</h2><p>Wähle ein vertrauenswürdiges Pixelled-Release als ZIP. Studio bevorzugt die kompilierten RP2040-Module und prüft die übertragenen Dateien. Während des Updates die Stromversorgung angeschlossen lassen.</p>
+<section id="library" class="layout" hidden><div class="card"><h2>Pixelled aktualisieren</h2><p>Wähle <code>Pixelled-1.2.0-Pico-W.zip</code> aus dem neuen Ordner <code>Privat</code> oder das offizielle Pixelled-Release-ZIP. Studio bevorzugt die kompilierten RP2040-Module und prüft die übertragenen Dateien. Während des Updates die Stromversorgung angeschlossen lassen.</p>
 <input type="file" id="zip" accept=".zip" aria-label="Pixelled ZIP"><button id="install" class="wide send">Übertragen und Testlauf starten</button></div>
 <div class="card"><h2>120 Sekunden Testzeit</h2><p>Nach dem Neustart erscheint „TEST“. Sobald das Panel erreichbar ist, bestätige die neue Version. Sonst wechselt der Pico wieder zurück.</p><button id="base" class="wide">USB-Grundversion starten</button></div></section>
 <div role="status" id="msg" aria-live="polite"></div>
-<footer><div><b>Studio 0.1.2</b><div id="meta" class="muted"></div><small id="loginTimes"></small></div><div class="tools"><button id="maintenance" hidden disabled>USB-Wartung</button><button id="refresh">Status</button><button id="save">Aktive Anzeige als Startbild</button><button id="clear">Autostart löschen</button><button id="off" class="primary">Panel aus</button></div></footer>
+<section id="metrics" hidden aria-label="Leistung des Pico">
+ <div><small>Bildrate am Pico</small><strong id="rate"></strong></div>
+ <div><small>Freier RAM</small><strong id="heap"></strong></div>
+ <div><small>Ausgabe</small><strong id="driver"></strong></div>
+ <div><small>Viper</small><strong id="viper"></strong></div>
+ <div><small>Parallel Mix</small><strong id="mix"></strong></div>
+ <label title="Alle 3 Sekunden aktualisieren"><input id="liveStats" type="checkbox"> Live</label>
+</section>
+<footer><div><b>Studio 0.2.0</b><div id="meta" class="muted"></div><small id="loginTimes"></small></div><div class="tools"><button id="maintenance" hidden disabled>USB-Wartung</button><button id="refresh">Status</button><button id="save">Aktive Anzeige als Startbild</button><button id="clear">Autostart löschen</button><button id="off" class="primary">Panel aus</button></div></footer>
 <dialog id="login"><form id="loginForm"><h2 id="loginTitle">Panel verbinden</h2><p id="loginHelp">Der Anzeigeschlüssel steht in <code>Privat/display.key</code>. Verwende die direkte HTTP-Verbindung nur im vertrauenswürdigen WLAN.</p><input type="password" id="token" maxlength="128" autocomplete="off" required placeholder="Anzeigeschlüssel" aria-label="Anzeigeschlüssel"><label id="rememberLabel" hidden><input type="checkbox" id="remember"> Angemeldet bleiben<br><small>Auf diesem Gerät bis zu 12 Stunden, längstens bis zum Pico-Neustart. Nur auf privaten Geräten.</small></label>
 <div role="status" id="loginProgress" hidden></div>
 <button class="wide primary" id="loginGo">Verbinden</button><button type="button" class="ghost wide" id="close">Schließen</button></form></dialog>
@@ -214,12 +222,12 @@ function paint(){
  ctx.clearRect(0,0,canvas.width,canvas.height);
  data.forEach((v,i)=>{let x=i%W*30+15,y=Math.floor(i/W)*30+15;ctx.fillStyle=v===black?'#242c3a':'#'+v;ctx.beginPath();ctx.arc(x,y,11.9,0,Math.PI*2);ctx.fill()});
  $('undo').disabled=!historyP.length;$('brightness').textContent=$('level').value+' / '+$('level').max;
- $('hex').textContent=$('color').value.toUpperCase();$('delay').textContent=$('ms').value+' ms';
+ $('hex').textContent=$('color').value.toUpperCase();$('delay').textContent=$('ms').value==='16'?'60 FPS':$('ms').value+' ms';
  for(let b of $('palette').children)b.classList.toggle('chosen',b.title===$('color').value)
 }
 function update(){
  clearInterval(clock);frame=0;$('speed').hidden=$('mode').value!=='scroll';
- if(tab==='text'&&!$('speed').hidden)clock=setInterval(()=>{frame++;paint()},Number($('ms').value));
+ if(tab==='text'&&!$('speed').hidden)clock=setInterval(()=>{frame++;paint()},Math.max(1000/60,Number($('ms').value)));
  paint()
 }
 function selectTab(name){
@@ -310,9 +318,46 @@ $('limitForm').onsubmit=e=>{
 @@LOGIN_JS@@
 @@MCP_JS@@
 @@ANIMATION_JS@@
+let sampleTimer,metricRevision=0;
+function metrics(s){
+ $('metrics').hidden=typeof s.frame_ms!=='number';
+ $('rate').textContent=s.fps==null?'Messung …':s.frame_ms===0?'Standbild':s.fps.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' FPS';
+ $('heap').textContent=s.free==null?'–':Math.floor(s.free/1024)+' KiB';
+ $('driver').textContent=(s.backend||'–').toUpperCase();
+ for(const [id,on] of [['mix',s.parallel_mix],['viper',s.viper]]){
+  $(id).textContent=on?'Aktiv':'Aus';$(id).classList.toggle('on',!!on)
+ }
+}
+function refreshMetrics(s){
+ clearTimeout(sampleTimer);
+ const revision=++metricRevision;
+ metrics(s);
+ if(s.trial||demo||$('metrics').hidden)return;
+ // Sample independently so a background read never disables drawing controls.
+ async function sample(){
+  if(revision!==metricRevision||!connected||waiting)return;
+  if(!document.hidden&&!busy&&queuedLevel===null){
+   const headers={'X-Studio':'1'};
+   if(!admin)headers.Authorization='Bearer '+token;
+   const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),4500);
+   try{
+    const r=await fetch('/api/status',{headers,signal:ctrl.signal,cache:'no-store',redirect:'error'});
+    if(!r.ok)throw Error();
+    const status=await r.json();
+    if(revision===metricRevision&&!busy)metrics(status);
+   }catch(_){if(revision===metricRevision)$('rate').textContent='Keine Daten'}
+   finally{clearTimeout(timeout)}
+  }
+  if(revision===metricRevision&&$('liveStats').checked)sampleTimer=setTimeout(sample,3000)
+ }
+ if(s.frame_ms&&s.fps==null)sampleTimer=setTimeout(sample,Math.max(1600,s.frame_ms*2+450));
+ else if($('liveStats').checked)sampleTimer=setTimeout(sample,3000)
+}
+$('liveStats').onchange=()=>request('/api/status');
 function updateStatus(s){
+ refreshMetrics(s);
  connected=true;waiting=false;$('connect').textContent=admin?'Expertenmodus':'Abmelden';$('connect').classList.add('ok');
- radioStatus(s);mcpState(s);showLevel(s);motionUI.status(s);$('meta').textContent='Pixelled '+s.version+' · '+s.slot+' · '+s.mode+' · '+s.backend+(s.free?' · '+Math.floor(s.free/1024)+' KiB frei':'');
+ radioStatus(s);mcpState(s);showLevel(s);motionUI.status(s);$('meta').textContent='Pixelled '+s.version+' · '+s.slot+' · '+s.mode;
  $('trial').hidden=!s.trial;$('count').textContent='Testlauf · '+s.seconds+' s verbleiben';
  if(s.error)message(s.error,true);paint()
 }
@@ -330,9 +375,9 @@ async function request(path,data,info=''){
   token='';clearSession();throw Error(access==='pass'?'Passwort prüfen oder Sitzung erneut starten.':'Anzeigeschlüssel prüfen.');
  }
  if(!r.ok)throw Error(s.error||r.status);
- if(s.restarting){$('limitButton').disabled=true;$('level').disabled=true;waiting=true;expires=Date.now()+145000;message('Pico startet neu …');$('trial').hidden=true;return}
+ if(s.restarting){$('metrics').hidden=true;++metricRevision;$('limitButton').disabled=true;$('level').disabled=true;waiting=true;expires=Date.now()+145000;message('Pico startet neu …');$('trial').hidden=true;return}
  updateStatus(s);if(!s.error)message(info||'Panel erreichbar.')
- }catch(e){if(waiting&&Date.now()>expires){waiting=false;message('Pico nicht erreichbar. IP-Adresse prüfen und Status abrufen.',true);return}if(!waiting){$('level').disabled=true;$('limitButton').disabled=true;message(e.message,true);$('connect').textContent='Erneut verbinden';$('connect').classList.remove('ok');connected=false}}
+ }catch(e){if(waiting&&Date.now()>expires){waiting=false;message('Pico nicht erreichbar. IP-Adresse prüfen und Status abrufen.',true);return}if(!waiting){$('level').disabled=true;$('limitButton').disabled=true;message(e.message,true);$('connect').textContent='Erneut verbinden';$('connect').classList.remove('ok');connected=false;$('metrics').hidden=true;++metricRevision}}
  finally{busy=false;
  for(let id of ['send','off'])$(id).disabled=waiting;
  for(let id of ['install','run','save','clear','base'])$(id).disabled=!admin||waiting||!$('trial').hidden;

@@ -18,7 +18,7 @@ import mcp_local
 ROOT = Path(__file__).resolve().parent
 PRIVATE = ROOT
 HOST = "127.0.0.1:8765"
-MODULES = "__init__ _fast _ops _output _pio core fonts graphics matrix stripe".split()
+MODULES = "__init__ _fast _native _ops _output _pio core fonts graphics matrix stripe".split()
 
 
 def package(data):
@@ -37,8 +37,11 @@ def package(data):
             root = roots[0]
             expected = {x + ext for x in MODULES}
             actual = {n[len(root):] for n in names if n.startswith(root) and n.endswith((".mpy",".py"))}
+            legacy = actual == expected - {"_native" + ext}
+            if legacy and z.getinfo(root+"__init__"+ext).file_size <= 4096 and b"1.1.0" in z.read(root+"__init__"+ext):
+                expected = actual
             if actual != expected:
-                raise ValueError("Benötigt den Modulsatz von Pixelled 1.1.0")
+                raise ValueError("Pixelled 1.2.0 inklusive _native oder vollständiges 1.1.0-Paket erforderlich")
             files = {}
             total = 0
             for name in sorted(expected):
@@ -47,8 +50,8 @@ def package(data):
                 if not 0 < meta.file_size <= 49152 or total > 160000:
                     raise ValueError("Paket zu groß")
                 value = z.read(meta)
-                if ext == ".mpy" and (value[:2] != b"M\x06" or (name == "_fast.mpy" and value[2] != 19)):
-                    raise ValueError("Erwarte RP2040-MPY wie in 1.1.0")
+                if ext == ".mpy" and (value[:2] != b"M\x06" or (name in ("_fast.mpy", "_native.mpy") and value[2] != 19)):
+                    raise ValueError("Erwarte RP2040-MPY für MicroPython 1.29.0")
                 files[name] = value
             return files
     raise ValueError("Kein Pixelled-Paket gefunden")

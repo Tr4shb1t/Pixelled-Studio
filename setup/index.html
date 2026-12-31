@@ -28,7 +28,7 @@
 <p class="hint">Wähle <code>Privat/device.json</code> oder das Original-ZIP aus diesem Assistenten. Für den älteren Teststand geht auch <code>private/board/plsettings.py</code>.</p>
 <p id="importState" role="status"></p>
 <label class="check"><input type="checkbox" id="includeLibrary">Pixelled-Bibliothek im Basis-Slot mitliefern</label>
-<p class="hint">Nur für Slot „base“. Aktive A/B-Slots bleiben unverändert.</p>
+<p class="hint">Ohne Häkchen bleibt die bisherige Bibliothek aktiv. Das ZIP zum WLAN-Test liegt dann unter „Privat“. Mit Häkchen wird nur der Basis-Slot ersetzt.</p>
 </div>
 <div class="versions">
 <div class="line"><b>Versionen</b><span id="origin"></span></div>
@@ -107,7 +107,7 @@
 <li>Bestehende Pico-Dateien sichern. Vor dem USB-Anschluss die Hinweise zur Stromversorgung in START.txt lesen. Auf dem Pico W wird MicroPython 1.29.0 benötigt.</li>
 <li>In Thonny das Programm anhalten. Den <b>Inhalt von Pico</b> mit den Unterordnern ins Hauptverzeichnis kopieren. <b>main.py</b> zuletzt übertragen.</li>
 <li id="stationHelp">Pico neu starten. IP auf der Matrix oder im Router ablesen und im Browser über HTTP öffnen.</li>
-<li id="apHelp" hidden>Pico neu starten. <b>Privat/Hotspot.html</b> auf dem Rechner öffnen, mit dem Handy den WLAN-Code scannen und auch ohne Internet verbunden bleiben. Danach <b>http://192.168.4.1/</b> aufrufen.</li></ol>
+<li id="apHelp" hidden>Pico neu starten. <b>Privat/Hotspot.html</b> auf dem Rechner öffnen, mit dem Handy den WLAN-Code scannen und auch ohne Internet verbunden bleiben. Danach <b>http://192.168.4.1/</b> aufrufen.</li><li id="otaHelp" hidden></li></ol>
 <p class="hint">Details und Hinweise zum bisherigen Teststand findest du in der Datei START.txt im ZIP.</p>
 <a id="again" class="link">ZIP erneut herunterladen</a></section>
 <div id="error" class="error" role="alert" hidden></div>

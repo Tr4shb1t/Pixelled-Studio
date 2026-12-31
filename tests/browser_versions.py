@@ -11,16 +11,16 @@ from playwright.sync_api import sync_playwright, expect
 root = Path(__file__).resolve().parents[1]
 url = Path(sys.argv[1]).resolve(strict=True).as_uri()
 prefix = "https://api.github.com/repos/Tr4shb1t/Pixelled-Studio/contents/updates/"
-index = json.loads((root / "updates/stable.json").read_bytes())
+index = json.loads((root/'dist/updates/stable.json').read_bytes())
 release = index["releases"][0]
-mock = {p.name:p.read_bytes() for p in (root/"updates").glob("*.json")}
+mock = {p.name:p.read_bytes() for d in ("updates","dist/updates") for p in (root/d).glob("*.json")}
 for record in index["releases"]:
     for kind in ("studio","pixelled"):
         sha = record[kind+"Hash"]
         assert hashlib.sha256(mock[sha+".json"]).hexdigest()==sha
 extra = dict(release,studio="99.0.0",minimumSetup="99.0.0")
 less = dict(release,studio="0.1.1")
-catalogue = dict(index,setup="99.0.0",releases=[extra,less,release])
+catalogue = dict(index,setup="99.0.0",releases=[extra,less,release,index["releases"][-1]])
 mock["stable.json"] = json.dumps(catalogue).encode()
 events = []
 errors = []
@@ -112,9 +112,13 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     issue=""
     click("checkVersions")
     expect(p.locator("#newSetup")).to_be_visible()
-    expect(p.locator("#pairs option")).to_have_count(2)
+    expect(p.locator("#pairs option")).to_have_count(3)
     assert p.evaluate("document.documentElement.scrollWidth===innerWidth")
     p.select_option("#pairs","1")
+    click("usePair")
+    expect(p.locator("#selection")).to_contain_text("0.1.2")
+    click("resetVersions")
+    p.select_option("#pairs","2")
     click("usePair")
     expect(p.locator("#vState")).to_contain_text("Unbekanntes Paketformat")
     p.select_option("#pairs","0")
@@ -136,8 +140,9 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     with zipfile.ZipFile(updated) as z, zipfile.ZipFile(edited) as prev, zipfile.ZipFile(orig) as source:
         assert z.read("Privat/device.json")==prev.read("Privat/device.json")
         assert z.read("Pico/studio.gz")==prev.read("Pico/studio.gz")
+        assert z.read("Pico/pixelled/_native.mpy")==source.read("Pico/pixelled/_native.mpy")
         assert z.read("Pico/pixelled/_fast.mpy")==source.read("Pico/pixelled/_fast.mpy")
         assert not {"Pico/plsettings.py","Pico/pl.mcp","Pico/pl.level"}.intersection(z.namelist())
-    assert len(events)==9 and not errors,(len(events),errors)
+    assert len(events)==11 and not errors,(len(events),errors)
     browser.close()
     print("OK · compatible versions, SHA-256, offline fallback, library opt-in, MCP and 7/8 characters")

@@ -2,11 +2,13 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import zipfile,json,os,ast,hashlib,gzip,sys
 import tempfile,subprocess
-url=(Path(sys.argv[1]) if len(sys.argv)>1 else Path('Pixelled-Studio-Setup-0.1.2.html')).resolve(strict=True).as_uri()
+url=(Path(sys.argv[1]) if len(sys.argv)>1 else Path('Pixelled-Studio-Setup-0.2.0.html')).resolve(strict=True).as_uri()
 root=Path(__file__).resolve().parents[1]
-record=json.loads((root/'updates/stable.json').read_bytes())['releases'][0]
+record=json.loads((root/'dist/updates/stable.json').read_bytes())['releases'][0]
 import base64
-expected_http=base64.b64decode(json.loads((root/'updates'/(record['studioHash']+'.json')).read_bytes())['files']['Pico/studio/plhttp.mpy'])
+sys.path.insert(0,str(root))
+from studio import package
+expected_http=base64.b64decode(json.loads((root/'dist/updates'/(record['studioHash']+'.json')).read_bytes())['files']['Pico/studio/plhttp.mpy'])
 with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
  os.chdir(temp)
  Path('tmp').mkdir()
@@ -26,7 +28,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
   p.check('#agree')
   with p.expect_download() as e:nxt()
   if name in ('update','old','apupdate'):
-   expected='Pixelled-Studio-Update-0.1.2.zip'
+   expected='Pixelled-Studio-Update-0.2.0.zip'
    assert e.value.suggested_filename==expected
    assert p.get_attribute('#again','download')==expected
    assert p.inner_text('#fileName').startswith(expected+' · ')
@@ -61,6 +63,12 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
  z.extractall('tmp/device')
  load('update','tmp/new.zip')
  u,bak=save('update');assert c==bak
+ ota=u.read('Privat/Pixelled-1.2.0-Pico-W.zip')
+ assert all(c[k].encode() not in ota for k in ('token','admin','mcpkey','wifi'))
+ modules=package(ota)
+ assert len(modules)==11 and '_native.mpy' in modules
+ for name,data in modules.items():
+  assert data==z.read('Pico/pixelled/'+name)
  assert all(f in ['Pico/main.py','Pico/studio.gz'] or f.startswith('Pico/studio/') for f in u.namelist() if f.startswith('Pico/'))
  load('edit','tmp/device/Privat/device.json')
  p.select_option('#count','1');p.fill('#pw','16');p.select_option('#bpp','4')

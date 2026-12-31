@@ -9,7 +9,7 @@ TOOLS = ("panel_status", "panel_text", "panel_art", "panel_brightness", "panel_o
          "panel_animation", "panel_effect", "panel_stop", "panel_speed")
 VERSIONS = ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26")
 META = "io.modelcontextprotocol/"
-INFO = {"name":"pixelled-studio", "version":"0.1.2"}
+INFO = {"name":"pixelled-studio", "version":"0.2.0"}
 
 
 def check(condition, msg="Invalid arguments"):
@@ -25,14 +25,14 @@ def schema(name):
     fields = {}
     required = []
     if name == "panel_status":
-        desc = "Read mode, animation, free RAM in bytes. Brightness, applied and limit are raw levels on a 0 to 255 scale, NOT percentages."
+        desc = "Read mode, free RAM (bytes), backend, Viper, parallel mix and measured FPS (null while sampling, 0 when idle). Brightness, applied and limit use raw 0 to 255 levels."
     elif name == "panel_text":
         desc = "Replace the display with text. Scroll for long text. RRGGBB, no #. No emoji."
         fields = {"text":{"type":"string","minLength":1,"maxLength":80},
                   "scroll":{"type":"boolean","default":True},
                   "font":{"type":"string","enum":["mini","classic"],"default":"mini"},
                   "color":{"type":"string","pattern":"^[0-9a-fA-F]{6}$"},
-                  "ms":{"type":"integer","minimum":35,"maximum":500}}
+                  "ms":{"type":"integer","minimum":16,"maximum":500}}
         required = ["text"]
     elif name == "panel_art":
         desc = 'Replace display with centered pixel art. Equal width rows. Dot = black. Example rows [".R.R.","RRRRR",".RRR.","..R.."], palette {"R":"ff3030"}.'
@@ -46,7 +46,7 @@ def schema(name):
         fields = {"brightness":{"type":"integer","minimum":0,"maximum":255}}
         required = ["brightness"]
     elif name in ("panel_effect","panel_animation","panel_speed"):
-        fields = {"ms":{"type":"integer","minimum":50,"maximum":2000}}
+        fields = {"ms":{"type":"integer","minimum":16,"maximum":2000}}
         if name=="panel_speed":
             desc="Set milliseconds per frame on the current animation. Lower is faster. Keeps pause state."
             required=["ms"]
@@ -73,6 +73,8 @@ def schema(name):
         fields={"resume":{"type":"boolean"}}
     else:
         desc = "Stop the current scene and turn the LEDs off. Wi-Fi stays on."
+    if "ms" in fields:
+        fields["ms"]["description"]="Milliseconds per step. 16 targets 60 FPS. Use panel_status for measured fps."
     return {"name":name, "description":desc,
             "inputSchema":{"type":"object","properties":fields,
                            "required":required,"additionalProperties":False}}
@@ -158,7 +160,8 @@ class MCP:
         if name == "panel_status":
             s = self.app.status()
             return content(json.dumps({k:s[k] for k in ("studio","version","mode","free",
-                            "limit","brightness","applied","slot","backend","trial","motion") if k in s}))
+                            "limit","brightness","applied","slot","backend","trial","motion",
+                            "fps","frame_ms","viper","parallel_mix") if k in s}))
         check(not self.app.slots.pending and not self.app.slots.reboot,"Update in progress")
         if name == "panel_text":
             scroll = args.get("scroll",True)

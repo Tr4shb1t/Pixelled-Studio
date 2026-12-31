@@ -38,8 +38,12 @@
    <label id="aCustomLine" class="aCheck" hidden><input type="checkbox" id="aCustom"> Motiv aus gewähltem Einzelbild</label>
   </div>
   <label for="aMs" class="spread">Bilddauer <output id="aTime"></output></label>
-  <input id="aMs" type="range" min="50" max="2000" step="10" value="120">
+  <input id="aMs" type="range" min="16" max="2000" step="1" value="120">
   <div class="spread"><small>Schnell</small><small id="aFPS"></small><small>Langsam</small></div>
+  <div id="aRates" role="group" aria-label="Zielbildrate">
+   <button data-ms="100">10 FPS</button><button data-ms="50">20 FPS</button>
+   <button data-ms="33">≈30 FPS</button><button data-ms="16">60 FPS</button>
+  </div>
   <label class="aCheck" id="aRepeat"><input type="checkbox" id="aLoop" checked> Endlosschleife</label>
   <div id="aMeter"><div></div></div>
   <small id="aSize" aria-live="polite"></small>

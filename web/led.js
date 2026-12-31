@@ -41,7 +41,7 @@ function ledProgram(source){
   if(!body&&/^def draw\(\s*m,\s*frame,\s*state\s*\):$/.test(l)){body=true;continue}
   if(!body||end||!/^(    |\t)\S/.test(raw))bad('def draw(m, frame, state): und eine Einrückung erwartet');
   let a=l.match(/^return\s+(\d+)$/);
-  if(a){ms=Number(a[1]);end=true;if(ms<50||ms>2000)bad('50 bis 2000 ms erlaubt');continue}
+  if(a){ms=Number(a[1]);end=true;if(ms<16||ms>2000)bad('16 bis 2000 ms erlaubt');continue}
   a=l.match(/^([a-zA-Z]\w*)\s*=\s*(.+)$/);
   if(a&&!['m','frame','abs','state'].includes(a[1])){vars.set(a[1],expr(a[2]));continue}
   a=l.match(/^m\.(set_pixel|set_pixel_line|set_pixel_circle|rect|set_text)\((.*)\)$/);
@@ -65,6 +65,6 @@ function ledProgram(source){
 }
 if(!admin){
  $('codeTitle').textContent='LED-Modus';
- $('accessHelp').innerHTML='<p>Ein Befehl pro Zeile. Verwende <code>frame</code>, <code>m.width</code>, <code>m.height</code>, Variablen, + − * // % und abs(). Das Bild wird automatisch gelöscht und gesendet.</p><p><code>m.set_pixel(x, y, (r,g,b))</code><br>Auch set_pixel_line, set_pixel_circle, rect und set_text mit Mini-Schrift. Kreis und Rechteck erlauben fill=True. Pro Bild bis zu 32 Befehle, davon 6 Formen. return 50 bis 2000 für die Bilddauer in ms. Keine Importe, Schleifen oder Zugriffe auf das Gerät.</p>';
+ $('accessHelp').innerHTML='<p>Ein Befehl pro Zeile. Verwende <code>frame</code>, <code>m.width</code>, <code>m.height</code>, Variablen, + − * // % und abs(). Das Bild wird automatisch gelöscht und gesendet.</p><p><code>m.set_pixel(x, y, (r,g,b))</code><br>Auch set_pixel_line, set_pixel_circle, rect und set_text mit Mini-Schrift. Kreis und Rechteck erlauben fill=True. Pro Bild bis zu 32 Befehle, davon 6 Formen. return 16 bis 2000 für die Bilddauer in ms. 16 entspricht maximal 60 FPS. Keine Importe, Schleifen oder Zugriffe auf das Gerät.</p>';
  $('run').textContent='LED-Programm senden';
 }

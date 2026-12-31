@@ -20,14 +20,14 @@ def show(scene):
 
 @mcp.tool()
 def panel_status() -> dict:
-    """Get version, brightness limit, mode, free memory and last error of the 32x16 panel."""
+    """Get version, brightness limit, mode, measured fps, viper, parallel_mix, free memory and last error of the 32x16 panel."""
     return panel().request("/api/status")
 
 
 @mcp.tool()
 def panel_text(text: str, color: str = "40e9bb", font: str = "mini",
                scroll: bool = True, brightness: int | None = None, ms: int = 70) -> dict:
-    """Show up to 80 chars. Use mini or classic and RRGGBB. Speed 35..500 ms per pixel.
+    """Show up to 80 chars. Use mini or classic and RRGGBB. Speed 16..500 ms per pixel.
     Use scrolling for long text. Static text must fit 32 px. No emoji.
     """
     return show(dict(mode="scroll" if scroll else "text", text=text, color=color,

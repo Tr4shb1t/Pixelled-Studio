@@ -24,11 +24,14 @@ class App:
     def status(self):
         d = self.display
         p = self.light
-        return {"maintenance":self.maintenance, "wifi":self.radio() if self.radio else None, "studio":"0.1.2", "version":self.px.__version__, "slot":self.slots.slot,
+        return {"maintenance":self.maintenance, "wifi":self.radio() if self.radio else None, "studio":"0.2.0", "version":self.px.__version__, "slot":self.slots.slot,
                 "trial":self.slots.pending, "seconds":self.left, "mode":d.mode,
                 "limit":p.limit, "brightness":p.level, "applied":p.applied,
                 "pending_save":p.dirty is not None,
                 "error":d.error or p.warning,
+                "fps":d.fps, "frame_ms":d.delay,
+                "viper":bool(getattr(self.px,"VIPER",False)),
+                "parallel_mix":bool(getattr(d.m,"parallel_mix",False)),
                 "motion":d.motion(), "animations":True, "backend":d.m.backend, "free":gc.mem_free() if hasattr(gc, "mem_free") else None}
 
     def admin(self, path, body):

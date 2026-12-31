@@ -43,7 +43,7 @@ def test(panel, private):
     """Read-only connectivity check. Never draws or changes a setting."""
     key = access(panel, private)
     init = panel.rpc(key,1,"initialize",{"protocolVersion":"2025-11-25","capabilities":{},
-                     "clientInfo":{"name":"Pixelled-Studio","version":"0.1.2"}})
+                     "clientInfo":{"name":"Pixelled-Studio","version":"0.2.0"}})
     version = init["protocolVersion"]
     panel.rpc(key,None,"notifications/initialized",{},version)
     tools = panel.rpc(key,2,"tools/list",{},version)["tools"]

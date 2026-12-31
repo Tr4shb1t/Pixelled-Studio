@@ -1,8 +1,10 @@
-# Pixelled Studio 0.1.2
+# Pixelled Studio 0.2.0
+
+**Teststand vor der Veröffentlichung.** Die Downloadlinks zu 0.2.0 gelten erst nach dem Hardwaretest und der Veröffentlichung.
 
 [English](README.md) · **Deutsch**
 
-[**Einrichtungsassistent herunterladen**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.1.2/Pixelled-Studio-Setup-0.1.2.html) · [API und MCP](API.de.md) · [Änderungen](CHANGELOG.de.md) · [MIT-Lizenz](LICENSE) · [Tr4shb1t auf GitHub](https://github.com/Tr4shb1t)
+[**Einrichtungsassistent herunterladen**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html) · [API und MCP](API.de.md) · [Änderungen](CHANGELOG.de.md) · [MIT-Lizenz](LICENSE) · [Tr4shb1t auf GitHub](https://github.com/Tr4shb1t)
 
 **Zeichne Pixelbilder, sende Laufschrift und programmiere Animationen über WLAN.** Der Raspberry Pi Pico W stellt den Editor bereit und steuert die LEDs. Sobald eine Szene läuft, kannst du den Browser schließen. Speichere sie als Startbild, wenn sie nach dem Einschalten wieder erscheinen soll.
 
@@ -12,7 +14,7 @@
 
 ## Schnellstart
 
-Für die Einrichtung genügt **Pixelled-Studio-Setup-0.1.2.html** aus dem Release. Die Datei enthält Editor, Pico-Module, [Pixelled 1.1.0](https://github.com/Tr4shb1t/Pixelled/releases/tag/v1.1.0) und lokale Python-Werkzeuge. Sie funktioniert offline. Installiere [MicroPython 1.29.0 für den Pico W](https://micropython.org/download/RPI_PICO_W/) separat.
+Für die Einrichtung genügt **Pixelled-Studio-Setup-0.2.0.html** aus dem Release. Die Datei enthält Editor, Pico-Module, [Pixelled 1.2.0](https://github.com/Tr4shb1t/Pixelled/releases/tag/v1.2.0) und lokale Python-Werkzeuge. Sie funktioniert offline. Installiere [MicroPython 1.29.0 für den Pico W](https://micropython.org/download/RPI_PICO_W/) separat.
 
 | Komponente | Unterstützte Konfiguration |
 |---|---|
@@ -55,7 +57,7 @@ def draw(m, frame, state):
     return 80
 ```
 
-Der Browser übersetzt die eingeschränkte LED-Sprache in Zeichenbefehle. Der Pico prüft sie vor der Ausgabe erneut. Verwende ganzzahlige Ausdrücke, `abs`, `frame`, die Abmessungen und die Zeichenbefehle aus der Editorhilfe. Pro Bild sind 32 Anweisungen, davon sechs Formen, und 50–2000 ms Bilddauer möglich. Vollständiges MicroPython läuft im Expertenmodus.
+Der Browser übersetzt die eingeschränkte LED-Sprache in Zeichenbefehle. Der Pico prüft sie vor der Ausgabe erneut. Verwende ganzzahlige Ausdrücke, `abs`, `frame`, die Abmessungen und die Zeichenbefehle aus der Editorhilfe. Pro Bild sind 32 Anweisungen, davon sechs Formen, und 16–2000 ms Bilddauer möglich. Vollständiges MicroPython läuft im Expertenmodus.
 
 Mit **Aktive Anzeige als Startbild** speicherst du das Motiv. **Panel aus** schaltet die LEDs ab. WLAN bleibt aktiv. Sende ein neues Motiv, um die LEDs wieder einzuschalten.
 
@@ -83,7 +85,15 @@ Aktiviere MCP im Assistenten oder im lokalen Expertenmodus. Beginne mit **Status
 
 Im Heimnetz die IP-Adresse anpassen. Probiere „Rufe panel_status ohne Argumente auf und nenne mir den freien Arbeitsspeicher.“ Prüfe, ob der Client den Werkzeugaufruf tatsächlich anzeigt. Die [API-Referenz](API.de.md) enthält Beispiele für Texte, Bilder, Helligkeit, Animationen und Effekte.
 
+## Bildrate prüfen
+
+Öffne **Animation**, wähle **Nachtflug** und **60 FPS** und klicke auf **An Panel senden**. Die Auswahl ist das Ziel. Studio misst auf dem Pico, wie viele Bilder pro Sekunde die Szene an die Ausgabe übergibt. Nach etwa einer Sekunde liegt der erste Messwert vor. **Live** aktualisiert die Werte im sichtbaren Tab alle drei Sekunden. **Status** holt sie einmalig. Prüfe für einen Vergleich dieselbe Szene bei derselben Helligkeit. WLAN-Verkehr, RGBW und aufwendige Effekte können die Bildrate verringern.
+
+**Viper** zeigt die Verfügbarkeit des schnellen Pixelled-Kerns. **Parallel Mix** zeigt, ob Pixelled beim Senden mit DMA das nächste Bild parallel vorbereiten kann. Bei zu wenig Speicher schaltet die Bibliothek diese Option ab. Für 512 RGB-LEDs benötigt der zusätzliche Puffer bei Nutzung 1536 Bytes.
+
 ## Updates
+
+**Von Studio 0.1.2 wechseln.** Sichere zuerst das Board und den privaten Ordner. Lass beim Update die Option für den Basis-Slot aus. Übertrage Studio per USB und prüfe nach dem Neustart, ob 0.2.0 mit der bisherigen Bibliothek startet. Kopiere bei Bedarf die aktuellen `mcp-*.key` aus deiner Sicherung in den neuen Ordner `Privat`. Starte dort den Expertenmodus und teste unter **Bibliothek** das enthaltene `Pixelled-1.2.0-Pico-W.zip`. Bestätige den Test nach erfolgreicher Prüfung innerhalb von 120 Sekunden. Der bisherige Basis-Slot bleibt erhalten.
 
 | Ziel | Vorgehen |
 |---|---|
@@ -108,6 +118,6 @@ Im Heimnetz die IP-Adresse anpassen. Probiere „Rufe panel_status ohne Argument
 
 ## Projekt und KI-Unterstützung
 
-[Tr4shb1t](https://github.com/Tr4shb1t) entwickelt Pixelled Studio als eigenständiges Projekt zur Pixelled-Grafikbibliothek. ChatGPT von OpenAI unterstützte bei Entwurf, Code, Tests und Dokumentation. Getestet wurde mit einem Pico W und zwei RGB-Panels mit je 32 × 8 LEDs. Der Bionic-Test umfasste Werkzeugerkennung und Statusabruf. Weitere Hinweise zu [Build und Tests](docs/build.de.md) und [Drittlizenzen](docs/licenses.md).
+[Tr4shb1t](https://github.com/Tr4shb1t) entwickelt Pixelled Studio als eigenständiges Projekt zur Pixelled-Grafikbibliothek. ChatGPT von OpenAI unterstützte bei Entwurf, Code, Tests und Dokumentation. Version 0.1.2 wurde getestet mit einem Pico W und zwei RGB-Panels mit je 32 × 8 LEDs. Der Bionic-Test umfasste Werkzeugerkennung und Statusabruf. Weitere Hinweise zu [Build und Tests](docs/build.de.md) und [Drittlizenzen](docs/licenses.md).
 
 Melde Fehler [auf GitHub](https://github.com/Tr4shb1t/Pixelled-Studio/issues) mit Board, Versionen und reproduzierbaren Schritten. Entferne Passwörter, Token und private Netzwerkdaten. Hänge niemals ein persönliches Installationspaket an.
