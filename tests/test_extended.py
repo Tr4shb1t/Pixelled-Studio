@@ -215,6 +215,43 @@ class Extended(unittest.TestCase):
         self.go("store",slot=1,action="delete")
         self.assertFalse(f.exists())
 
+    def test_live_delays_are_relative_to_render_start(self):
+        for i in range(2):
+            self.go("upload",slot=2,index=i,count=2,ms=160,rgb=("ff0000","001122")[i]*512)
+        self.go("play",slot=2)
+        d=self.d
+        self.assertEqual(d.due,160)
+        # 20 ms late: the player already reduced the next wait to 140 ms.
+        self.now.return_value=180
+        d.tick()
+        self.assertEqual(d.live.current,(2,1))
+        self.assertEqual(d.due,320)
+        self.now.return_value=300
+        d.tick()
+        self.assertEqual(d.frame,2)
+        for i in range(2,20):
+            self.now.return_value=160*i + (i*7)%29
+            d.tick()
+            self.assertEqual(d.due,(i+1)*160)
+            self.assertEqual(d.live.current,(2,i%2))
+        self.assertEqual(d.frame,20)
+        self.assertAlmostEqual(d.fps,6.25,delta=0.25)
+
+    def test_playlist_deadlines_and_overlay_deadlines(self):
+        self.solid("aa1122",1)
+        self.solid("113355",2)
+        self.go("playlist",slots=[1,2],seconds=2)
+        self.now.return_value=1013
+        self.d.tick()
+        self.assertEqual(self.d.due,2000)
+        self.now.return_value=2000
+        self.d.tick()
+        self.assertEqual(self.d.live.current,(2,0))
+        self.go("ticker",text="TEST",ms=95)
+        self.now.return_value=2110
+        self.d.tick()
+        self.assertEqual(self.d.due,2190)
+
     def test_maximum_animation(self):
         for i in range(64):
             r=self.go("upload",slot=8,index=i,count=64,ms=40,rgb=("%02x0000"%i)*512)

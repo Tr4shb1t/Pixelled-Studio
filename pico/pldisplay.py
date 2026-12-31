@@ -184,7 +184,10 @@ class Display:
             if self.fraction >= 3:
                 self.fraction -= 3
                 step += 1
-        if self.due is None or ticks_diff(now, self.due) >= step:
+        # Live layers and media already account for lateness and return
+        # the remaining time from now. Adding that to the old deadline
+        # would wake early and resubmit the same frame.
+        if self.live is not None or self.due is None or ticks_diff(now, self.due) >= step:
             self.due = now
         self.due = ticks_add(self.due, step)
 
