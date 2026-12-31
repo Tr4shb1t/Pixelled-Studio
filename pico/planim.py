@@ -191,26 +191,37 @@ def pulse_data(rows,pal):
         i = len(channels)
         indices[symbol] = bytes((i,i+1,i+2))
         channels.extend(bytes(col))
-    src = raster(rows,indices)
-    pixels = bytearray(len(src))
     def view(buf):
         return framebuf.FrameBuffer(buf,len(buf),1,framebuf.GS8) if framebuf else buf
+    try:
+        pixels = bytearray(3*len(rows)*len(rows[0]))
+        sources = (view(raster(rows,indices)),)
+    except MemoryError:
+        # A previous scene can still occupy the largest contiguous blocks.
+        # Keep the same color tables but reuse one output row instead.
+        pixels = None
+        gc.collect()
+        pixels = bytearray(3*len(rows[0]))
+        sources = tuple(view(raster((row,),indices)) for row in rows)
     levels = {}
     for v in BEAT:
         if v not in levels:
             levels[v] = view(bytearray(c*v//255 for c in channels))
-    return view(src),view(pixels),pixels,levels
+    return sources,view(pixels),pixels,levels
 
 
 def pulse_frame(m,image,x,y,w,h,light):
-    src,dst,pixels,levels = image
+    sources,dst,pixels,levels = image
     lut = levels[light]
-    if framebuf:
-        dst.blit(src,0,0,-1,lut)
-    else:
-        for i in range(len(src)):
-            pixels[i] = lut[src[i]]
-    m.set_pixel_bitmap_rgb(x,y,w,h,pixels)
+    height = h if len(sources)==1 else 1
+    for src in sources:
+        if framebuf:
+            dst.blit(src,0,0,-1,lut)
+        else:
+            for i in range(len(src)):
+                pixels[i] = lut[src[i]]
+        m.set_pixel_bitmap_rgb(x,y,w,height,pixels)
+        y += height
 
 
 def snow_data(col, count):

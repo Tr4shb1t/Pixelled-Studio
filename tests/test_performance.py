@@ -155,6 +155,32 @@ class StudioPerformance(unittest.TestCase):
                     self.assertIs(bitmap.call_args.args[4],pixels)
                 self.assertEqual(bytes(m.buf),expected,t)
 
+    def test_heartbeat_fragmented_heap(self):
+        rows = ["AB."*10+"BA", ".BA"*10+"A."]*8
+        scene = dict(mode="effect",effect="pulse",ms=16,rows=rows,
+                     palette={"A":"f70901","B":"1365ae"})
+        full = planim.prepare(scene)
+        m = self.d.m
+        for fail_at in (1,2):
+            attempts = 0
+            def alloc(n):
+                nonlocal attempts
+                if n == 1536:
+                    attempts += 1
+                    if attempts == fail_at:
+                        raise MemoryError
+                return bytearray(n)
+            with patch.object(planim,"bytearray",alloc,create=True):
+                tiled = planim.prepare(scene)
+            self.assertEqual(len(tiled[-1][2]),96)
+            for t in range(len(planim.BEAT)):
+                m.clear()
+                planim.render(m,full,t)
+                expected = bytes(m.buf)
+                m.clear()
+                planim.render(m,tiled,t)
+                self.assertEqual(bytes(m.buf),expected)
+
     def test_particles(self):
         # Render against the original per-pixel formulas, including collisions,
         # the pause between meteors and the frame counter rollover.
