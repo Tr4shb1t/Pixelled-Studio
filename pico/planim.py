@@ -164,7 +164,9 @@ def prepare(obj):
                     mask[j*stride+i//8] |= 128 >> (i%8)
         image = mask, next(iter(pal.values()))
     elif kind == "snow":
-        image = background()
+        image = snow_data(tint,density)
+    elif kind == "stars":
+        image = star_data(tint,density)
     elif kind in ("bounce","fly"):
         image = raster(rows, {c:bytes(v) for c,v in pal.items()})
     return (mode,kind,tint,density,dx,dy,rows,pal,x,y,image)
@@ -172,6 +174,47 @@ def prepare(obj):
 
 def shade(col,v):
     return (col[0]*v//255,col[1]*v//255,col[2]*v//255)
+
+
+def snow_data(col, count):
+    colors = tuple(bytes(shade(col,255-60*k)) for k in range(3))
+    flakes = tuple(((13*i+2*i*i)%W, (7*i+i//4)%H, i%3) for i in range(count))
+    return background(), bytearray(3*W*H), colors, flakes
+
+
+def snow_frame(m, data, t):
+    mountains, pixels, colors, flakes = data
+    steps = (t,t//2,t//3)
+    wind = (t//5,t//10,t//15)
+    pixels[:] = mountains
+    for x,y,k in flakes:
+        pos = 3*(((y+steps[k])%H)*W+(x+wind[k])%W)
+        pixels[pos:pos+3] = colors[k]
+    m.set_pixel_bitmap_rgb(0,0,W,H,pixels)
+
+
+def star_data(col, count):
+    # Precompute the 32-step twinkle cycle and the six meteor shades.
+    colors = tuple(bytes(shade(col,42+13*abs(k-16))) for k in range(32))
+    tail = tuple(bytes(shade(col,255-43*j)) for j in range(6))
+    stars = tuple((3*(((i*9+i//3)%H)*W+(13*i+2*i*i)%W), (7*i)%32)
+                  for i in range(count))
+    path = tuple(3*(min(H-1,1+x//3)*W+W-1-x) for x in range(W))
+    return bytes(3*W*H), bytearray(3*W*H), colors, tail, stars, path
+
+
+def star_frame(m, data, t):
+    sky, pixels, colors, tail, stars, path = data
+    # Draw in the original order, including overlapping stars and the tail.
+    pixels[:] = sky
+    for pos,phase in stars:
+        pixels[pos:pos+3] = colors[(t+phase)%32]
+    q = t%(2*W+4)
+    for j in range(6):
+        if 0 <= q-j < W:
+            pos = path[q-j]
+            pixels[pos:pos+3] = tail[j]
+    m.set_pixel_bitmap_rgb(0,0,W,H,pixels)
 
 
 def sprite(m,rows,pal,x,y,light=255):
@@ -228,16 +271,6 @@ def render(m,s,t):
             y=(y+t*dy+h)%(H+h)-h
         m.set_pixel_bitmap_rgb(x,y,w,h,image)
     elif kind=="snow":
-        m.set_pixel_bitmap_rgb(0,0,W,H,image)
-        for i in range(count):
-            u=t//(1+i%3)
-            m.set_pixel((i*13+i*i*2+u//5)%W,(i*7+i//4+u)%H,shade(col,255-60*(i%3)))
+        snow_frame(m,image,t)
     else:
-        for i in range(count):
-            b=42+13*abs((t+7*i)%32-16)
-            m.set_pixel((i*13+i*i*2)%W,(i*9+i//3)%H,shade(col,b))
-        q=t%(2*W+4)
-        for j in range(6):
-            if 0<=q-j<W:
-                m.set_pixel(W-1-q+j,min(H-1,1+(q-j)//3),shade(col,255-43*j))
-
+        star_frame(m,image,t)

@@ -124,3 +124,40 @@ class StudioPerformance(unittest.TestCase):
         self.assertEqual(len(package(data("1.2.0",True))),11)
         with self.assertRaises(ValueError):
             package(data("1.2.0",False))
+
+    def test_particles(self):
+        # Render against the original per-pixel formulas, including collisions,
+        # the pause between meteors and the frame counter rollover.
+        m = self.d.m
+        w, h = m.width, m.height
+        color = (171, 49, 237)
+        for kind in ("snow", "stars"):
+            for count in (1, 24, 64):
+                data = planim.prepare(dict(mode="effect",effect=kind,
+                                           color="ab31ed",density=count))
+                for t in (0,1,5,16,31,32,36,37,67,68,543,959,9999999,0):
+                    m.clear()
+                    if kind=="snow":
+                        m.set_pixel_bitmap_rgb(0,0,w,h,planim.background())
+                    for i in range(count):
+                        x = 13*i+2*i*i
+                        if kind=="snow":
+                            step = t//(1+i%3)
+                            m.set_pixel((x+step//5)%w,(7*i+i//4+step)%h,
+                                        planim.shade(color,255-60*(i%3)))
+                        else:
+                            m.set_pixel(x%w,(9*i+i//3)%h,
+                                        planim.shade(color,42+13*abs((t+7*i)%32-16)))
+                    if kind=="stars":
+                        for j in range(6):
+                            x = t%(2*w+4)-j
+                            if 0<=x<w:
+                                m.set_pixel(w-1-x,min(h-1,1+x//3),
+                                            planim.shade(color,255-43*j))
+                    expected=bytes(m.buf)
+                    m.clear()
+                    with patch.object(m,"set_pixel",side_effect=AssertionError), \
+                         patch.object(m,"set_pixel_bitmap_rgb",wraps=m.set_pixel_bitmap_rgb) as bitmap:
+                        planim.render(m,data,t)
+                        bitmap.assert_called_once()
+                    self.assertEqual(bytes(m.buf),expected,(kind,count,t))
