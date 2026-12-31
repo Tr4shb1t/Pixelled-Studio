@@ -301,3 +301,24 @@ class Extended(unittest.TestCase):
                 self.go(n,**params)
         self.assertEqual(self.d.mode,"led")
         self.assertFalse(Path("pl.pic.tmp").exists())
+
+    def test_examples_in_both_mcp_guides(self):
+        # Exercise the documented calls on a 32 x 16 in-memory display.
+        import re
+        for guide in ("MCP.md", "MCP.de.md"):
+            doc = (ROOT / guide).read_text(encoding="utf-8")
+            rows = re.findall(r"^\| `(panel_\w+)` \| ([^|]+) \|", doc, re.M)
+            self.assertCountEqual([name for name, _ in rows], TOOLS)
+            for name, example in rows:
+                with self.subTest(guide=guide, tool=name):
+                    if name == "panel_upload":
+                        self.assertIn('call("panel_upload"', doc)
+                        for index, color in enumerate(("401000", "002040")):
+                            for block in range(4):
+                                self.go("upload", slot=2, index=index, block=block,
+                                        count=2, ms=400, rgb=color * 128)
+                    else:
+                        self.go(name[6:], **json.loads(example.strip("`")))
+            self.go("off")
+            for slot in (1, 2):
+                self.go("store", action="delete", slot=slot)

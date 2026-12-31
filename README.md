@@ -1,7 +1,5 @@
 # Pixelled Studio 0.2.0
 
-**Pre-release build.** The 0.2.0 download links will become available after hardware testing and publication.
-
 **English** · [Deutsch](README.de.md)
 
 [**Download the setup wizard**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html) · [API and MCP](API.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Tr4shb1t on GitHub](https://github.com/Tr4shb1t)
@@ -63,6 +61,8 @@ The browser translates this restricted LED language into drawing commands. The P
 
 Choose **Aktive Anzeige als Startbild** to save. **Panel aus** turns off the LEDs while Wi-Fi remains available. Send another scene to light them again.
 
+For a quick playback check, go to **Animation → Einzelbilder**, select **Nachtflug**, choose **60 FPS** and click **An Panel senden**. See [Check frame rate](#check-frame-rate).
+
 ## Expert mode
 
 Open a terminal in the generated `Privat/` directory. Replace the hotspot IP below with your Pico's IP when on home Wi-Fi. On Windows substitute `py` for `python3`.
@@ -89,11 +89,24 @@ On home Wi-Fi replace the host in the URL. Try “Call panel_status with no argu
 
 ## Check frame rate
 
+<details>
+<summary>Nachtflug with eight frames and a 60 FPS target</summary>
+
+![Nachtflug with eight frames and a 60 FPS target](docs/nightflight.png)
+
+</details>
+
 Open **Animation**, select **Nachtflug** and **60 FPS**, then click **An Panel senden**. The selected rate is a target. The Pico measures completed scene submissions to the display driver over at least one second. **Live** refreshes the readings every three seconds while the page is visible. **Status** requests a single reading. Compare the same scene at the same brightness. Wi-Fi activity, RGBW and complex effects may lower the result.
 
 **Viper** reports availability of Pixelled's accelerated core. **Parallel Mix** indicates whether Pixelled can compose the next frame while DMA sends the previous one. Pixelled disables this option if the extra buffer cannot be allocated. For 512 RGB LEDs the buffer uses 1536 bytes when needed.
 
+In the 32 × 16 RGB hardware test with Pixelled 1.2.0, **Nachtflug** reached about 59–60 FPS with Live enabled. Free RAM settled at 57–61 KiB. These figures describe this scene with DMA, Viper and parallel mixing enabled.
+
+If a live read times out, Studio shows **Keine Daten** after 3.5 seconds and tries again. Keep one Studio tab open when troubleshooting connectivity. The local server sends commands to the Pico in sequence.
+
 ## Updates
+
+Use the new [0.2.0 setup wizard](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html). Older wizards only list compatible packages. To verify the HTML on macOS, optionally download `SHA256SUMS` from the same release into the same directory and run `shasum -a 256 -c SHA256SUMS`.
 
 **Moving from Studio 0.1.2.** Back up the board and private folder. Leave the base library checkbox clear. Transfer Studio over USB and verify that 0.2.0 starts with your existing library. Copy any current `mcp-*.key` files from the backup to the new `Privat` directory. Run expert mode from there, open **Bibliothek** and try the included `Pixelled-1.2.0-Pico-W.zip`. Confirm within 120 seconds after checking the display. This preserves the previous base slot.
 
@@ -120,6 +133,6 @@ Open **Animation**, select **Nachtflug** and **60 FPS**, then click **An Panel s
 
 ## Project and AI assistance
 
-[Tr4shb1t](https://github.com/Tr4shb1t) develops Pixelled Studio separately from the Pixelled graphics library. ChatGPT by OpenAI assisted with design, code, tests and documentation. Hardware checks for 0.1.2 used a Pico W with two 32 × 8 RGB panels. The Bionic check covered tool discovery and status. See [build and tests](docs/build.md) and [third-party notices](docs/licenses.md).
+[Tr4shb1t](https://github.com/Tr4shb1t) develops Pixelled Studio separately from the Pixelled graphics library. ChatGPT by OpenAI assisted with design, code, tests and documentation. Hardware checks for 0.2.0 used a Pico W with two 32 × 8 RGB panels. The earlier Bionic check covered tool discovery and status. See [build and tests](docs/build.md) and [third-party notices](docs/licenses.md).
 
 Report issues [on GitHub](https://github.com/Tr4shb1t/Pixelled-Studio/issues) with board, versions and steps to reproduce. Remove passwords, tokens and identifying network details. Never attach a generated installation ZIP.

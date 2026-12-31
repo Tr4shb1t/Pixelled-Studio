@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](CHANGELOG.de.md) · [Home](README.md)
 
-## 0.2.0 · Pending hardware validation
+## 0.2.0
 
 - Bundle Pixelled 1.2.0 including `_native.mpy`. Update packages include a separate library ZIP under `Privat`.
 - Keep 1.1.0 boot compatibility. Enable parallel mixing with 1.2.0 on DMA. Schedule frames at up to 60 FPS and reset missed deadlines after a stall.
@@ -14,6 +14,13 @@
 - Run live status checks in the background with a 3.5-second timeout. The local expert server accepts new browser connections while keeping Pico commands in sequence.
 - Send HTTP headers and body together in the desktop client. For MCP only, wait 40 ms after connecting to reduce latency on the Pico W hotspot. External MCP clients control their own timing.
 - [19 additional MCP tools](MCP.md) for drawing, overlays, local time, supplied weather readings, RGB storage and scheduled playback. Updates leave new permissions off.
+
+- Use prepared pixel masks for clocks and tickers. Account for render time when scheduling media and overlay updates.
+- Use consistent ZIP names for new installations, configuration edits and updates.
+
+### Updating from 0.1.2
+
+Use the [0.2.0 wizard](README.md#updates). Back up the Pico and the current private folder. Update Studio over USB. You can then try the library over Wi-Fi in expert mode. Check startup content and MCP permissions after the change.
 
 ## 0.1.2
 

@@ -1,7 +1,5 @@
 # Pixelled Studio 0.2.0
 
-**Teststand vor der Veröffentlichung.** Die Downloadlinks zu 0.2.0 gelten erst nach dem Hardwaretest und der Veröffentlichung.
-
 [English](README.md) · **Deutsch**
 
 [**Einrichtungsassistent herunterladen**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html) · [API und MCP](API.de.md) · [Änderungen](CHANGELOG.de.md) · [MIT-Lizenz](LICENSE) · [Tr4shb1t auf GitHub](https://github.com/Tr4shb1t)
@@ -61,6 +59,8 @@ Der Browser übersetzt die eingeschränkte LED-Sprache in Zeichenbefehle. Der Pi
 
 Mit **Aktive Anzeige als Startbild** speicherst du das Motiv. **Panel aus** schaltet die LEDs ab. WLAN bleibt aktiv. Sende ein neues Motiv, um die LEDs wieder einzuschalten.
 
+Für einen schnellen Funktionstest kannst du unter **Animation → Einzelbilder** die Vorlage **Nachtflug** wählen. Klicke auf **60 FPS** und **An Panel senden**. Einzelheiten zur [Bildrate](#bildrate-prüfen).
+
 ## Expertenmodus
 
 Öffne ein Terminal im erzeugten Ordner `Privat/`. Ersetze die Hotspot-IP im Heimnetz durch die IP deines Pico. Unter Windows kannst du `py` anstelle von `python3` verwenden.
@@ -87,11 +87,24 @@ Im Heimnetz die IP-Adresse anpassen. Probiere „Rufe panel_status ohne Argument
 
 ## Bildrate prüfen
 
+<details>
+<summary>Nachtflug mit acht Einzelbildern und 60 FPS als Ziel</summary>
+
+![Nachtflug mit acht Einzelbildern und 60 FPS als Ziel](docs/nightflight.png)
+
+</details>
+
 Öffne **Animation**, wähle **Nachtflug** und **60 FPS** und klicke auf **An Panel senden**. Die Auswahl ist das Ziel. Studio misst auf dem Pico, wie viele Bilder pro Sekunde die Szene an die Ausgabe übergibt. Nach etwa einer Sekunde liegt der erste Messwert vor. **Live** aktualisiert die Werte im sichtbaren Tab alle drei Sekunden. **Status** holt sie einmalig. Prüfe für einen Vergleich dieselbe Szene bei derselben Helligkeit. WLAN-Verkehr, RGBW und aufwendige Effekte können die Bildrate verringern.
 
 **Viper** zeigt die Verfügbarkeit des schnellen Pixelled-Kerns. **Parallel Mix** zeigt, ob Pixelled beim Senden mit DMA das nächste Bild parallel vorbereiten kann. Bei zu wenig Speicher schaltet die Bibliothek diese Option ab. Für 512 RGB-LEDs benötigt der zusätzliche Puffer bei Nutzung 1536 Bytes.
 
+Beim Hardwaretest mit Pixelled 1.2.0 erreichte **Nachtflug** bei 32 × 16 RGB-Pixeln mit aktiver Live-Anzeige rund 59–60 FPS. Dabei waren nach dem Start der Animation 57–61 KiB RAM frei. Die Messwerte gelten für diese Szene mit DMA, Viper und Parallel Mix.
+
+Bleibt die Antwort einer Live-Abfrage aus, zeigt Studio nach 3,5 Sekunden **Keine Daten** und versucht es erneut. Lass beim Eingrenzen von Verbindungsproblemen nur eine Studio-Seite geöffnet. Der lokale Server bearbeitet Befehle für den Pico nacheinander.
+
 ## Updates
+
+Verwende für 0.2.0 den neuen [Einrichtungsassistenten](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html). Ein älterer Assistent zeigt nur kompatible Pakete an. Optional kannst du die HTML-Datei neben `SHA256SUMS` aus demselben Release ablegen und auf dem Mac mit `shasum -a 256 -c SHA256SUMS` prüfen.
 
 **Von Studio 0.1.2 wechseln.** Sichere zuerst das Board und den privaten Ordner. Lass beim Update die Option für den Basis-Slot aus. Übertrage Studio per USB und prüfe nach dem Neustart, ob 0.2.0 mit der bisherigen Bibliothek startet. Kopiere bei Bedarf die aktuellen `mcp-*.key` aus deiner Sicherung in den neuen Ordner `Privat`. Starte dort den Expertenmodus und teste unter **Bibliothek** das enthaltene `Pixelled-1.2.0-Pico-W.zip`. Bestätige den Test nach erfolgreicher Prüfung innerhalb von 120 Sekunden. Der bisherige Basis-Slot bleibt erhalten.
 
@@ -118,6 +131,6 @@ Im Heimnetz die IP-Adresse anpassen. Probiere „Rufe panel_status ohne Argument
 
 ## Projekt und KI-Unterstützung
 
-[Tr4shb1t](https://github.com/Tr4shb1t) entwickelt Pixelled Studio als eigenständiges Projekt zur Pixelled-Grafikbibliothek. ChatGPT von OpenAI unterstützte bei Entwurf, Code, Tests und Dokumentation. Version 0.1.2 wurde getestet mit einem Pico W und zwei RGB-Panels mit je 32 × 8 LEDs. Der Bionic-Test umfasste Werkzeugerkennung und Statusabruf. Weitere Hinweise zu [Build und Tests](docs/build.de.md) und [Drittlizenzen](docs/licenses.md).
+[Tr4shb1t](https://github.com/Tr4shb1t) entwickelt Pixelled Studio als eigenständiges Projekt zur Pixelled-Grafikbibliothek. ChatGPT von OpenAI unterstützte bei Entwurf, Code, Tests und Dokumentation. Die Hardwaretests für 0.2.0 liefen auf einem Pico W mit zwei RGB-Panels mit je 32 × 8 LEDs. Der frühere Bionic-Test umfasste Werkzeugerkennung und Statusabruf. Weitere Hinweise zu [Build und Tests](docs/build.de.md) und [Drittlizenzen](docs/licenses.md).
 
 Melde Fehler [auf GitHub](https://github.com/Tr4shb1t/Pixelled-Studio/issues) mit Board, Versionen und reproduzierbaren Schritten. Entferne Passwörter, Token und private Netzwerkdaten. Hänge niemals ein persönliches Installationspaket an.

@@ -83,7 +83,7 @@ The Pico supports JSON responses to POST, with HTTP 202 for accepted notificatio
 | `panel_stop` | `{}` pauses. `{"resume":true}` resumes. |
 | `panel_speed` | `{"ms":140}` |
 
-[19 more tools with examples](MCP.md) extend the original nine. Pause and speed controls apply to the original animations and effects.
+The [MCP guide](MCP.md) includes examples for all 28 tools and explains layers, storage slots and schedules. Pause and speed controls apply to the original animations and effects.
 
 Use the separate brightness tool. Tools cannot execute Python, change the maximum, save startup content, update libraries or manage credentials.
 

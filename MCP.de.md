@@ -14,8 +14,19 @@ Der Pico bietet bis zu 28 Werkzeuge unter `http://PICO-IP/mcp` an. Beim Hotspot 
 
 Alle Beispiele verwenden JSON-Argumente für eine 32 × 16-Matrix. Links oben ist (0,0). X wächst nach rechts, Y nach unten. Farben stehen als RRGGBB ohne Raute. Ein Punkt ist bei `panel_canvas` und `panel_sprite` transparent.
 
+Beginne mit `panel_status`. Gib `panel_snapshot` nur frei, wenn der Client den Bildinhalt lesen darf. `panel_store` erlaubt auch das Löschen von Motiven. `panel_upload` schreibt in den Flash-Speicher.
+
 | Werkzeug | Beispiel | Wirkung |
 |---|---|---|
+| `panel_status` | `{}` | Modus, gemessene FPS, freien RAM in Bytes und Helligkeitsgrenze lesen. |
+| `panel_text` | `{"text":"HI","scroll":false,"font":"mini","color":"40E9BB"}` | Gruß als Standbild anzeigen. Mit `scroll` auf true läuft der Text. |
+| `panel_art` | `{"rows":[".R.R.","RRRRR",".RRR.","..R.."],"palette":{"R":"FF5420"}}` | Kleines Herz zentrieren. Punkte sind schwarz. |
+| `panel_brightness` | `{"brightness":5}` | Rohwert innerhalb der aktuellen Grenze setzen. Der Pico speichert Änderungen nach drei Sekunden. |
+| `panel_off` | `{}` | Szene beenden und LEDs ausschalten. WLAN bleibt aktiv. |
+| `panel_animation` | `{"frames":[["R.."],[".R."],["..R"]],"palette":{"R":"FF3045"},"ms":120,"loop":true}` | Punkt in Schleife bewegen. 2–24 Bilder teilen sich eine Palette. |
+| `panel_effect` | `{"effect":"stars","density":32,"ms":16}` | Sternschnuppe mit Ziel 60 FPS starten. Weitere Effekte sind `pulse`, `snow`, `bounce` und `fly`. |
+| `panel_stop` | `{}` | Aktuelles Bild anhalten. Mit `{"resume":true}` fortsetzen. |
+| `panel_speed` | `{"ms":50}` | 50 ms pro Bild (20 FPS) einstellen. Eine Pause bleibt erhalten. |
 | `panel_info` | `{}` | Maße, Kanäle und Grenzen lesen |
 | `panel_snapshot` | `{}` | Aktuelles RGB-Bild einschließlich Ebenen vor globaler Helligkeit auslesen. Die Antwort enthält die Bilddaten. |
 | `panel_canvas` | `{"x":4,"y":2,"rows":[".R.","RRR"],"palette":{"R":"FF6633"}}` | Ausschnitt im Grundbild ersetzen |
@@ -36,7 +47,7 @@ Alle Beispiele verwenden JSON-Argumente für eine 32 × 16-Matrix. Links oben is
 | `panel_transition` | `{"slot":2,"duration_ms":800}` | Überblenden und Ziel abspielen |
 | `panel_schedule` | `{"time":"17:45:00","entries":[{"at":"07:00","slot":1},{"at":"18:00","slot":2}]}` | Tägliche Wechsel nach lokaler Zeit |
 
-Die bisherigen neun Werkzeuge sind `panel_status`, `panel_text`, `panel_art`, `panel_brightness`, `panel_off`, `panel_animation`, `panel_effect`, `panel_stop` und `panel_speed`. Pause und Tempo steuern die bisherigen Bildfolgen und Effekte. Eine neue Vollbildszene oder `panel_off` beendet Ebenen und Wiedergabe.
+Die Beispiele sind einzelne Aufrufe. Für `panel_stop` und `panel_speed` muss eine Bildfolge oder ein Effekt aktiv sein. Die Medienbeispiele setzen belegte Plätze 1 und 2 voraus. Prüfe mit `panel_store` und `{"action":"list"}` zuerst die Belegung. Ein neues Vollbild oder `panel_off` beendet Ebenen und Wiedergabe.
 
 ## Was selbstständig läuft
 

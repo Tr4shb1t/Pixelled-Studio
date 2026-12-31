@@ -14,8 +14,19 @@ The Pico serves up to 28 tools at `http://PICO-IP/mcp`. In hotspot mode use `htt
 
 Examples use a 32 × 16 matrix. The origin (0,0) is at the top left. X increases to the right, Y downwards. Use six hex digits RRGGBB without a hash. A dot is transparent for `panel_canvas` and `panel_sprite`.
 
+Start with `panel_status`. Grant `panel_snapshot` only if the client may read the image. Granting `panel_store` also allows deletion. `panel_upload` writes to flash.
+
 | Tool | Example | Result |
 |---|---|---|
+| `panel_status` | `{}` | Read mode, measured FPS, free RAM in bytes and the brightness limit. |
+| `panel_text` | `{"text":"HI","scroll":false,"font":"mini","color":"40E9BB"}` | Show a still greeting. Set `scroll` to true for a ticker. |
+| `panel_art` | `{"rows":[".R.R.","RRRRR",".RRR.","..R.."],"palette":{"R":"FF5420"}}` | Center a small heart. Dots are black. |
+| `panel_brightness` | `{"brightness":5}` | Set a raw level within the current limit. The Pico saves changes after three seconds. |
+| `panel_off` | `{}` | Stop the scene and turn off the LEDs. Wi-Fi stays on. |
+| `panel_animation` | `{"frames":[["R.."],[".R."],["..R"]],"palette":{"R":"FF3045"},"ms":120,"loop":true}` | Loop a moving dot. Use 2–24 frames with a shared palette. |
+| `panel_effect` | `{"effect":"stars","density":32,"ms":16}` | Start a meteor at a target of 60 FPS. Also available are `pulse`, `snow`, `bounce` and `fly`. |
+| `panel_stop` | `{}` | Pause on the current frame. Send `{"resume":true}` to continue. |
+| `panel_speed` | `{"ms":50}` | Set 50 ms per frame (20 FPS) and preserve pause state. |
 | `panel_info` | `{}` | Dimensions, channels and limits |
 | `panel_snapshot` | `{}` | Read current RGB image including overlays before global brightness. Returns visible content to the client. |
 | `panel_canvas` | `{"x":4,"y":2,"rows":[".R.","RRR"],"palette":{"R":"FF6633"}}` | Patch a region of the base |
@@ -36,7 +47,7 @@ Examples use a 32 × 16 matrix. The origin (0,0) is at the top left. X increases
 | `panel_transition` | `{"slot":2,"duration_ms":800}` | Crossfade and play the target |
 | `panel_schedule` | `{"time":"17:45:00","entries":[{"at":"07:00","slot":1},{"at":"18:00","slot":2}]}` | Switch at daily local times |
 
-The original nine tools are `panel_status`, `panel_text`, `panel_art`, `panel_brightness`, `panel_off`, `panel_animation`, `panel_effect`, `panel_stop` and `panel_speed`. Pause and speed apply to the original frame sequences and effects. A new full-screen scene or `panel_off` ends overlays and playback.
+Each row is a separate call. Start a frame sequence or effect before using `panel_stop` or `panel_speed`. Playback examples assume that slots 1 and 2 contain media. Check with `panel_store` and `{"action":"list"}` first. A new full-screen scene or `panel_off` ends overlays and playback.
 
 ## Local playback
 

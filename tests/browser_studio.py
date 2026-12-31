@@ -17,10 +17,16 @@ pico.mkdir()
 for name in ("new","ap"):
     with zipfile.ZipFile("tmp/"+name+".zip") as z:
         z.extractall()
-if not (Path(os.environ["PL_PIXELLED"])/"pixelled/_native.py").exists():
-    (pico/"pixelled/_native.mpy").unlink()
-for src in (Path(os.environ["PL_PIXELLED"])/"pixelled").glob("*.py"):
-    shutil.copy(src,pico/"pixelled")
+# Test the packaged bytecode. For upgrades, swap the base library with
+# the requested release asset before starting Unix MicroPython.
+library = Path(os.environ["PL_PIXELLED"]) / "pico_w_mpy" / "pixelled"
+if not (library / "_native.mpy").exists():
+    assert (library / "__init__.mpy").is_file()
+    shutil.rmtree(pico / "pixelled")
+    shutil.copytree(library, pico / "pixelled")
+else:
+    for module in library.glob("*.mpy"):
+        assert (pico / "pixelled" / module.name).read_bytes() == module.read_bytes()
 with socket.socket() as sock:
     sock.bind(("127.0.0.1",0))
     port=sock.getsockname()[1]
@@ -47,7 +53,8 @@ class WLAN(Radio):
     def isconnected(self):raise AssertionError()
     def connect(self,*args):raise AssertionError()
 """)
-mp=subprocess.Popen([os.environ["PL_MICROPYTHON"],"-X","heapsize=165k","main.py"],cwd=pico)
+# Unix uses 64-bit objects. Run the integration scenario with a fixed heap.
+mp=subprocess.Popen([os.environ["PL_MICROPYTHON"],"-X","heapsize=210k","main.py"],cwd=pico)
 def stop():
     if mp.poll() is None:
         mp.terminate()
@@ -117,7 +124,21 @@ with sync_playwright() as pw:
  go('aSend','animation')
  p.wait_for_function("document.getElementById('rate').textContent.includes('FPS')")
  print("Simulated display",p.inner_text('#metrics'))
- assert panel.request('/api/status')['frame_ms']==16
+ status=panel.request('/api/status')
+ assert status['frame_ms']==16 and status['motion']['cached']
+ def run_live():
+  p.check('#liveStats')
+  for i in range(5):
+   tab('pixels'); go('send','pixels')
+   tab('animation'); p.click('#aRates [data-ms="16"]'); go('aSend','animation')
+   for j in range(60):
+    if p.evaluate("document.getElementById('rate').textContent.includes('FPS') && !metricRead"):break
+    p.wait_for_timeout(100)
+   else:raise AssertionError(p.inner_text('#metrics'))
+   assert p.evaluate("!busy && connected && $('liveStats').checked")
+  p.uncheck('#liveStats')
+  print("Live 5/5",p.url)
+ run_live()
  p.set_viewport_size(dict(width=390,height=844))
  assert p.evaluate("document.documentElement.scrollWidth===innerWidth")
  p.set_viewport_size(dict(width=1270,height=920))
@@ -142,7 +163,7 @@ with sync_playwright() as pw:
  with p.expect_navigation():p.click('#connect')
  assert not p.evaluate("localStorage.getItem(sessionKey)")
  p.goto('http://'+studio.HOST+'/')
- ready();tab('code');go('run','python')
+ ready();run_live();tab('code');go('run','python')
  assert call('/api/start','')==403
  tab('mcp')
  p.click('#mcpAll')

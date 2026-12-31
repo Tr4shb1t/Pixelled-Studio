@@ -8,7 +8,7 @@ Für Pixelled Studio gilt die [MIT-Lizenz](../LICENSE). Die folgenden Komponente
 
 | Component · Komponente | Use · Zweck | License · Lizenz |
 |---|---|---|
-| Pixelled 1.1.0 | LED graphics · LED-Grafik | [MIT](../THIRD_PARTY_LICENSE.txt) |
+| Pixelled 1.2.0 (archive / Archiv 1.1.0) | LED graphics · LED-Grafik | [MIT](../THIRD_PARTY_LICENSE.txt) |
 | @noble/hashes 1.8.0 | JavaScript password processing · Passwortberechnung | [MIT](../vendor/noble-LICENSE.txt) |
 | Mbed TLS 3.6.6 | WebAssembly password processing · Passwortberechnung | [Apache-2.0](../vendor/mbedtls-LICENSE.txt) |
 | qrcode-generator 1.4.4 | Hotspot QR codes · Hotspot-QR-Codes | [MIT](../vendor/qr-LICENSE.txt) |

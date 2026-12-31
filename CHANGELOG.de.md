@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Deutsch** · [Startseite](README.de.md)
 
-## 0.2.0 · Hardwaretest ausstehend
+## 0.2.0
 
 - Der Assistent liefert Pixelled 1.2.0 mit dem Modul `_native.mpy`. Bei einem Update liegt das separate Bibliotheks-ZIP im Ordner `Privat`.
 - Studio startet weiterhin mit 1.1.0. Mit 1.2.0 nutzt es Parallel Mix bei DMA. Die Bildsteuerung unterstützt bis zu 60 FPS und verwirft nach langen Pausen überfällige Zeitvorgaben.
@@ -14,6 +14,13 @@
 - Live-Abfragen laufen im Hintergrund und enden nach spätestens 3,5 Sekunden. Im Expertenmodus nimmt der lokale Server weitere Browser-Verbindungen an und sendet Befehle nacheinander an den Pico.
 - Der lokale Studio-Server sendet HTTP-Kopf und Inhalt gemeinsam. Nur bei MCP wartet er nach dem Verbindungsaufbau 40 ms, um die Antwortzeit am Pico-W-Hotspot zu verkürzen. Externe MCP-Clients bestimmen ihren Sendezeitpunkt selbst.
 - [19 weitere MCP-Werkzeuge](MCP.de.md) für Zeichenbefehle, Ebenen, lokale Uhr, mitgelieferte Wetterdaten, RGB-Speicherplätze und zeitgesteuerte Wiedergabe. Neue Rechte bleiben beim Update aus.
+
+- Uhr und Laufschrift nutzen vorbereitete Pixelmasken. Wiedergabelisten und Zeitpläne berücksichtigen die Zeit für den Bildaufbau.
+- Der Assistent benennt ZIPs für Installation, Änderung und Update einheitlich.
+
+### Wechsel von 0.1.2
+
+Verwende den [Assistenten für 0.2.0](README.de.md#updates). Sichere den Pico und den aktuellen privaten Ordner. Aktualisiere Studio per USB. Für die Bibliothek kannst du anschließend den WLAN-Test im Expertenmodus starten. Prüfe nach dem Wechsel das Startbild und die Freigaben unter **MCP**.
 
 ## 0.1.2
 
