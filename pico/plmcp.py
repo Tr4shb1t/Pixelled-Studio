@@ -7,6 +7,11 @@ from plstore import atomic, read
 
 TOOLS = ("panel_status", "panel_text", "panel_art", "panel_brightness", "panel_off",
          "panel_animation", "panel_effect", "panel_stop", "panel_speed")
+EXTRA = ("panel_info","panel_snapshot","panel_canvas","panel_draw","panel_gradient",
+         "panel_shift","panel_program","panel_layers","panel_ticker","panel_sprite",
+         "panel_clock","panel_weather","panel_progress","panel_store","panel_upload",
+         "panel_play","panel_playlist","panel_transition","panel_schedule")
+TOOLS += EXTRA
 VERSIONS = ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26")
 META = "io.modelcontextprotocol/"
 INFO = {"name":"pixelled-studio", "version":"0.2.0"}
@@ -71,9 +76,12 @@ def schema(name):
     elif name=="panel_stop":
         desc="Pause animation on current frame. Set resume=true to continue or replay."
         fields={"resume":{"type":"boolean"}}
+    elif name in EXTRA:
+        from plspec import fields as describe
+        desc,fields,required = describe(name[6:])
     else:
         desc = "Stop the current scene and turn the LEDs off. Wi-Fi stays on."
-    if "ms" in fields:
+    if "ms" in fields and name not in EXTRA:
         fields["ms"]["description"]="Milliseconds per step. 16 targets 60 FPS. Use panel_status for measured fps."
     return {"name":name, "description":desc,
             "inputSchema":{"type":"object","properties":fields,
@@ -146,10 +154,10 @@ class MCP:
         self.invalid = False
 
     def status(self):
-        return {"enabled":self.enabled,"tools":self.allowed,"key_id":self.digest[:16],
+        return {"extended":True,"enabled":self.enabled,"tools":self.allowed,"key_id":self.digest[:16],
                 "invalid":self.invalid}
 
-    def call(self, name, args):
+    def call(self, name, args, stream=False):
         # Authorize every invocation, even after clients have cached tools/list.
         check(self.enabled and name in self.allowed,"Tool disabled")
         check(type(args) is dict)
@@ -163,6 +171,26 @@ class MCP:
                             "limit","brightness","applied","slot","backend","trial","motion",
                             "fps","frame_ms","viper","parallel_mix") if k in s}))
         check(not self.app.slots.pending and not self.app.slots.reboot,"Update in progress")
+        if name in EXTRA:
+            from plspec import validate
+            validate(args,spec["properties"])
+            del spec
+            k=name[6:]
+            if k=="info":
+                from plhw import BPP
+                result=dict(width=W,height=H,channels=BPP,origin="top left",rgb="RRGGBB",layers=3,slots=8,upload_frames=64,block_pixels=128,body_bytes=4096)
+            elif k=="program":
+                d.scene(dict(mode="led",ops=args["ops"],ms=args["ms"]))
+                result=None
+            elif k in ("store","upload","play","playlist","schedule","transition"):
+                import plmedia
+                result=plmedia.call(d,k,args)
+            else:
+                import plcanvas
+                if k=="snapshot" and stream:
+                    return {"_rgb":plcanvas.snapshot(d.m)}
+                result=plcanvas.call(d,k,args)
+            return content("OK" if result is None else json.dumps(result))
         if name == "panel_text":
             scroll = args.get("scroll",True)
             check(type(scroll) is bool)
@@ -188,7 +216,7 @@ class MCP:
             raise ValueError("Unknown tool")
         return content("OK")
 
-    def http(self, method, headers, body, same):
+    def http(self, method, headers, body, same, stream=False):
         if b"origin" in headers:  # no browser origins authorized for this endpoint
             return 403, {"error":"Origin rejected"}
         if not self.enabled:
@@ -239,7 +267,8 @@ class MCP:
         elif op=="ping":
             result = {}
         elif op=="tools/list":
-            result = {"tools":[schema(n) for n in self.allowed]}
+            # HTTP streams one schema at a time. Keep the dict API for in-process callers.
+            result = {"tools":tuple(self.allowed) if stream and any(n in EXTRA for n in self.allowed) else [schema(n) for n in self.allowed]}
             if modern:
                 # The tool list depends on per-key permissions and can change immediately.
                 result["ttlMs"] = 0
@@ -249,8 +278,8 @@ class MCP:
             if name not in self.allowed:
                 return error(rid,-32602,"Unknown or disabled tool")
             try:
-                result = self.call(name,p.get("arguments",{}))
-            except (TypeError,KeyError,ValueError,IndexError) as e:
+                result = self.call(name,p.get("arguments",{}),stream)
+            except (TypeError,KeyError,ValueError,IndexError,OSError) as e:
                 result = content(str(e)[:100] or "Invalid arguments",True)
         else:
             return error(rid,-32601,"Method not found",404 if modern else 200)

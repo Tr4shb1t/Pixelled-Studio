@@ -3,7 +3,8 @@
   <div class="spread"><h2>KI-Zugriff</h2><span class="tag" id="mcpState">Getrennt</span></div>
   <label class="setting strong"><input type="checkbox" id="mcpEnabled" disabled> MCP auf dem Pico aktivieren</label>
   <p>Wähle die Funktionen, die deine lokale KI verwenden darf. Für den ersten Test genügt die Statusabfrage.</p>
-  <button id="mcpAll" disabled>Alle aktivieren</button>
+  <div class="tools"><button id="mcpAll" disabled>Alle aktivieren</button><button id="mcpMin" disabled>Nur Status</button><small id="mcpTotal" aria-live="polite"></small></div>
+  <p><small>„Alle aktivieren“ erlaubt auch das Auslesen des Bildes sowie das Schreiben und Löschen von Motiven im Flash-Speicher.</small></p>
   <label class="setting"><input type="checkbox" id="panel_status" disabled><span>Status abfragen<small>Modus, Helligkeit, FPS, RAM, Viper und Parallel Mix</small></span></label>
   <label class="setting"><input type="checkbox" id="panel_text" disabled><span>Text anzeigen<small>Standbild und Laufschrift</small></span></label>
   <label class="setting"><input type="checkbox" id="panel_art" disabled><span>Pixelbild zeichnen<small>Bis zu @@W@@ × @@H@@ Pixel mit Farbpalette</small></span></label>
@@ -14,11 +15,36 @@
   <label class="setting"><input type="checkbox" id="panel_effect" disabled><span>Effekte starten<small>Herz, Schnee, Sterne und bewegte Motive</small></span></label>
   <label class="setting"><input type="checkbox" id="panel_stop" disabled><span>Pausieren und fortsetzen<small>Aktuelles Bild bleibt sichtbar</small></span></label>
   <label class="setting"><input type="checkbox" id="panel_speed" disabled><span>Tempo ändern<small>16 bis 2000 ms pro Bild · maximal 60 FPS</small></span></label>
+  <details class="toolGroup"><summary>Bilder & Zeichenwerkzeuge</summary>
+   <label class="setting"><input type="checkbox" id="panel_info" disabled><span>Panel-Infos<small>Größe, Koordinaten und Grenzen abfragen</small><code>panel_info</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_snapshot" disabled><span>Bild auslesen<small>Aktuelle RGB-Werte vor der globalen Helligkeitsregelung lesen</small><code>panel_snapshot</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_canvas" disabled><span>Bereich ändern<small>Ein Pixelmotiv auf das Grundbild setzen</small><code>panel_canvas</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_draw" disabled><span>Formen zeichnen<small>Punkte, Linien, Rechtecke und Kreise</small><code>panel_draw</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_gradient" disabled><span>Farbverlauf<small>Horizontal oder vertikal, auch in Teilbereichen</small><code>panel_gradient</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_shift" disabled><span>Bild verschieben<small>Mit schwarzem Rand oder umlaufend</small><code>panel_shift</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_program" disabled><span>LED-Programm<small>Begrenzte Zeichenbefehle mit Bildzähler, kein Python</small><code>panel_program</code></span></label>
+  </details>
+  <details class="toolGroup"><summary>Ebenen & Anzeigen</summary>
+   <label class="setting"><input type="checkbox" id="panel_layers" disabled><span>Ebenen verwalten<small>Drei Ebenen auflisten und entfernen</small><code>panel_layers</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_ticker" disabled><span>Lauftext im Bereich<small>Text in einem fünf Pixel hohen Streifen</small><code>panel_ticker</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_sprite" disabled><span>Figur bewegen<small>Ein Motiv mit bis zu 64 farbigen Pixeln bewegen</small><code>panel_sprite</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_clock" disabled><span>Uhr anzeigen<small>Lokale Zeit einmal übergeben, der Pico zählt weiter</small><code>panel_clock</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_weather" disabled><span>Wetter anzeigen<small>Übergebene Temperatur und Symbol, kein Online-Abruf</small><code>panel_weather</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_progress" disabled><span>Fortschrittsbalken<small>0 bis 100 Prozent mit wählbarer Größe und Farbe</small><code>panel_progress</code></span></label>
+  </details>
+  <details class="toolGroup"><summary>Speicher & Wiedergabe</summary>
+   <label class="setting"><input type="checkbox" id="panel_store" disabled><span>Motive verwalten<small>Standbilder speichern, Speicherplätze auflisten und löschen</small><code>panel_store</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_upload" disabled><span>Animation hochladen<small>Bis zu 64 Einzelbilder in den Flash-Speicher schreiben</small><code>panel_upload</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_play" disabled><span>Motiv abspielen<small>Gespeichertes Bild oder Animation starten</small><code>panel_play</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_playlist" disabled><span>Wiedergabeliste<small>Gespeicherte Motive nacheinander wiederholen</small><code>panel_playlist</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_transition" disabled><span>Überblenden<small>Vom aktuellen Bild zu einem Speicherplatz wechseln</small><code>panel_transition</code></span></label>
+   <label class="setting"><input type="checkbox" id="panel_schedule" disabled><span>Tagesplan<small>Bis zu zwölf Schaltzeiten bis zum Neustart oder Motivwechsel</small><code>panel_schedule</code></span></label>
+  </details>
   <button class="send wide" id="mcpSave" disabled>Einstellungen speichern</button>
   <p>Die KI darf weder den Autostart speichern noch freies Python, Updates oder das Helligkeitslimit ändern.</p>
  </div>
  <div class="card">
-  <h2>Strata verbinden</h2>
+  <h2>MCP-Client verbinden</h2>
   <div class="spread"><small>Streamable HTTP</small><small id="mcpRam">–</small></div>
   <div id="mcpURL" class="endpoint">http://PICO-IP/mcp</div>
   <small id="mcpKeyId">Kein Schlüssel geladen</small>

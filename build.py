@@ -53,7 +53,7 @@ assets={}
 def add(name,data):
     assets[name]=base64.b64encode(data).decode("ascii")
 add("Privat/web/studio.html",html.encode())
-for name in ["studio.py","mcp_local.py","test_pico.py"]:
+for name in ["studio.py","mcp_local.py","test_pico.py","MCP.de.md","MCP.md"]:
     add("Privat/"+name,(root/name).read_bytes())
 add("Pico/main.py",(root/"pico/main.py").read_bytes())
 add("LICENSE-MbedTLS.txt",(root/"vendor/mbedtls-LICENSE.txt").read_bytes())

@@ -320,6 +320,7 @@ $('limitForm').onsubmit=e=>{
 @@ANIMATION_JS@@
 let sampleTimer,metricRevision=0;
 function metrics(s){
+ $('save').hidden=['layers','play','transition','playlist','schedule'].includes(s.mode);
  $('metrics').hidden=typeof s.frame_ms!=='number';
  $('rate').textContent=s.fps==null?'Messung …':s.frame_ms===0?'Standbild':s.fps.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' FPS';
  $('heap').textContent=s.free==null?'–':Math.floor(s.free/1024)+' KiB';

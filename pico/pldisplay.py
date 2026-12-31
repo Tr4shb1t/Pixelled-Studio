@@ -155,7 +155,7 @@ class Display:
         self.scene({"mode": "off"})
 
     def reset(self):
-        self.code = self.callback = self.raw = self.spec = None
+        self.live = self.code = self.callback = self.raw = self.spec = None
         self.frame = 0
         self.delay = 0
         self.state = {}
@@ -243,7 +243,16 @@ class Display:
     def scene(self, obj):
         if type(obj) is dict and obj.get("mode") in ("stop","resume","speed"):
             return self.control(obj)
-        spec = validate(obj, self.m, self.light.limit, self.light.level)
+        try:
+            spec = validate(obj, self.m, self.light.limit, self.light.level)
+        except MemoryError:
+            # Release only the derived RGB cache. Even if the retry fails,
+            # the previous animation can still render from its source frames.
+            if self.mode != "animation" or self.spec[2][4] is None:
+                raise
+            self.spec = (self.mode, self.spec[1], self.spec[2][:4]+(None,))
+            gc.collect()
+            spec = validate(obj, self.m, self.light.limit, self.light.level)
         if spec[0] != "off":
             self.light.change(spec[1])
         self.reset()
@@ -251,6 +260,17 @@ class Display:
         self.spec = spec
         self.mode = spec[0]
         self.draw()
+
+    def run_live(self, mode, live):
+        # Only internal renderers enter here. No HTTP scene or code deserialization.
+        self.reset()
+        self.mode = mode
+        self.live = live
+        try:
+            self.draw()
+        except Exception as exc:
+            self.fail(exc)
+            raise
 
     def program(self, code):
         if not code.strip() or len(code.encode()) > 4096:
@@ -270,7 +290,12 @@ class Display:
         started = ticks_ms()
         m = self.m
         m.clear()
-        if self.callback:
+        if self.live is not None:
+            m.master = 255
+            self.delay = self.live.draw(m,started)
+            if not self.delay:
+                self.fps = 0
+        elif self.callback:
             m.master = 255
             delay = self.callback(m, self.frame, self.state)
             self.delay = number(delay, 16, 5000) if delay is not None else 0
@@ -314,6 +339,8 @@ class Display:
         gc.collect()
 
     def save(self):
+        if self.live is not None:
+            raise ValueError("MCP-Szene als Motiv mit panel_store sichern")
         self.light.persist()
         if self.code:
             data = "P" + self.code

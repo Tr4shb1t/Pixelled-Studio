@@ -78,7 +78,7 @@ The normal UI supports a shared password, a display key or disabled direct acces
 
 ## AI clients
 
-Enable MCP during setup or in local expert mode. Start with **Status lesen** in the wizard or **Status abfragen** in expert mode. **Alle aktivieren** selects all nine tools. Save only the permissions you intend to give. Clients connect directly to the Pico, even when the expert server is stopped.
+Enable MCP during setup or in local expert mode. Start with **Status lesen** in the wizard or **Status abfragen** in expert mode. **Alle aktivieren** selects all [28 tools](MCP.md). Save only the permissions you intend to give. Clients connect directly to the Pico, even when the expert server is stopped.
 
 | Client | Configuration |
 |---|---|

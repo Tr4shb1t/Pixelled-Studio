@@ -1,4 +1,8 @@
-const toolIds=['panel_status','panel_text','panel_art','panel_brightness','panel_off','panel_animation','panel_effect','panel_stop','panel_speed'];
+const toolIds=['panel_status','panel_text','panel_art','panel_brightness','panel_off','panel_animation','panel_effect','panel_stop','panel_speed','panel_info','panel_snapshot','panel_canvas','panel_draw','panel_gradient','panel_shift','panel_program','panel_layers','panel_ticker','panel_sprite','panel_clock','panel_weather','panel_progress','panel_store','panel_upload','panel_play','panel_playlist','panel_transition','panel_schedule'];
+function toolCount(){
+ const available=toolIds.filter(id=>!$(id).disabled);
+ $('mcpTotal').textContent=available.filter(id=>$(id).checked).length+' von '+available.length+' gewählt'
+}
 let mcpLive=null, mcpAddress='', mcpDirty=false;
 function mcpNotice(text,bad=false){
  $('mcpNotice').textContent=text;$('mcpNotice').className=bad?'bad':'muted'
@@ -10,7 +14,7 @@ function mcpState(s,force=false){
  const v=s.mcp;
  if(!v){
    forgetKey();mcpLive=null;$('mcpState').textContent='Modul fehlt';
-   for(const id of toolIds.concat(['mcpEnabled','mcpAll','mcpSave','mcpRotate','mcpAccess','mcpTest']))$(id).disabled=true;
+   for(const id of toolIds.concat(['mcpEnabled','mcpAll','mcpMin','mcpSave','mcpRotate','mcpAccess','mcpTest']))$(id).disabled=true;
    mcpNotice('Prüfe die Dateien in /studio und den freien RAM auf dem Pico.',true);return
  }
  if(!mcpLive||mcpLive.key_id!==v.key_id||!v.enabled)forgetKey();
@@ -26,8 +30,10 @@ function mcpState(s,force=false){
    for(const id of toolIds)$(id).checked=v.tools.includes(id);
    mcpDirty=false
  }
- for(const id of toolIds.concat(['mcpEnabled','mcpAll']))$(id).disabled=!(edit||demo);
+ for(const id of toolIds.concat(['mcpEnabled','mcpAll','mcpMin']))$(id).disabled=!(edit||demo);
  if(!demo&&!s.animations)for(const id of toolIds.slice(5))$(id).disabled=true;
+ if(!demo&&!v.extended)for(const id of toolIds.slice(9))$(id).disabled=true;
+ toolCount();
  $('mcpSave').disabled=!edit;
  for(const id of ['mcpRotate','mcpAccess','mcpTest'])$(id).disabled=!edit||!v.enabled;
  $('mcpKeyId').textContent=v.key_id?'Schlüssel-ID '+v.key_id:'Noch kein MCP-Schlüssel';
@@ -35,7 +41,7 @@ function mcpState(s,force=false){
  if(s.trial)mcpNotice('Während des Bibliothekstests sind Änderungen gesperrt.',true)
 }
 for(const id of toolIds.concat(['mcpEnabled']))$(id).onchange=()=>{
- mcpDirty=true;forgetKey();mcpNotice(demo?'Offline-Vorschau · Gerätezugriff ist deaktiviert.':'Änderungen noch nicht gespeichert.')
+ toolCount();mcpDirty=true;forgetKey();mcpNotice(demo?'Offline-Vorschau · Gerätezugriff ist deaktiviert.':'Änderungen noch nicht gespeichert.')
 };
 async function mcpAction(kind){
  if(!admin||!mcpLive||!connected||waiting)return;
@@ -47,7 +53,7 @@ async function mcpAction(kind){
  if(rotate&&!confirm('Bisherigen MCP-Schlüssel ungültig machen? Danach Strata neu konfigurieren.'))return;
  const path=save?'/admin/mcp':kind==='access'?'/local/mcp-key':'/local/mcp-test';
  forgetKey();busy=true;mcpNotice('Verbindung zum Pico …');
- const controls=toolIds.concat(['mcpEnabled','mcpAll','mcpSave','mcpRotate','mcpAccess','mcpTest']);
+ const controls=toolIds.concat(['mcpEnabled','mcpAll','mcpMin','mcpSave','mcpRotate','mcpAccess','mcpTest']);
  const before=controls.map(id=>$(id).disabled);
  for(const id of controls)$(id).disabled=true;
  let changed=false;
@@ -68,6 +74,10 @@ async function mcpAction(kind){
  }catch(e){mcpNotice(e.message,true)}
  finally{busy=false;if(!changed)controls.forEach((id,i)=>$(id).disabled=before[i])}
 }
+$('mcpMin').onclick=()=>{
+ for(const id of toolIds)$(id).checked=id==='panel_status';
+ $('mcpEnabled').onchange()
+};
 $('mcpAll').onclick=()=>{
  $('mcpEnabled').checked=true;
  for(const id of toolIds)if(!$(id).disabled)$(id).checked=true;

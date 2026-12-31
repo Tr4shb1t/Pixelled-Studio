@@ -99,6 +99,8 @@ Das Web-Studio nutzt alternativ `packed` anstelle von `frames`. Hier steht in je
 | `panel_stop` | `{}` pausiert. `{"resume":true}` setzt fort. |
 | `panel_speed` | `{"ms":140}` ändert die Schrittzeit. |
 
+[19 weitere Werkzeuge mit Beispielen](MCP.de.md) ergänzen die neun bisherigen Funktionen. Pause und Tempo gelten für die bisherigen Bildfolgen und Effekte.
+
 Text, Bilder und Animationen nehmen keine zusätzliche Helligkeitsangabe an. Python, Autostart, Helligkeitslimit, Bibliothekswechsel und Schlüsselverwaltung sind über MCP ausgeschlossen.
 
 ## Optionale ältere Desktop-Brücke für stdio

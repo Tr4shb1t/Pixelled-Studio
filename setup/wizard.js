@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)],val=id=>$(id).value,num=id=>Number(val(id)),on=id=>$(id).checked;
 const corners={TL:'Oben links',TR:'Oben rechts',BL:'Unten links',BR:'Unten rechts'};
-const tools={panel_status:'Status lesen',panel_text:'Text senden',panel_art:'Pixelbild senden',panel_brightness:'Helligkeit',panel_off:'Panel ausschalten',panel_animation:'Animation senden',panel_effect:'Effekte',panel_stop:'Animation stoppen',panel_speed:'Tempo ändern'};
+const tools={panel_status:'Status lesen',panel_text:'Text senden',panel_art:'Pixelbild senden',panel_brightness:'Helligkeit',panel_off:'Panel ausschalten',panel_animation:'Animation senden',panel_effect:'Effekte',panel_stop:'Animation stoppen',panel_speed:'Tempo ändern',"panel_info": "Panel-Infos", "panel_snapshot": "Bild auslesen", "panel_canvas": "Bereich ändern", "panel_draw": "Formen zeichnen", "panel_gradient": "Farbverlauf", "panel_shift": "Bild verschieben", "panel_program": "LED-Programm", "panel_layers": "Ebenen verwalten", "panel_ticker": "Lauftext im Bereich", "panel_sprite": "Figur bewegen", "panel_clock": "Uhr anzeigen", "panel_weather": "Wetter anzeigen", "panel_progress": "Fortschrittsbalken", "panel_store": "Motive verwalten", "panel_upload": "Animation hochladen", "panel_play": "Motiv abspielen", "panel_playlist": "Wiedergabeliste", "panel_transition": "Überblenden", "panel_schedule": "Tagesplan"};
 const pins=Array.from({length:23},(_,n)=>n).concat(26,27,28);
 const defaults={format:1,netMode:'station',pin:0,pw:32,ph:8,count:2,cols:1,bpp:3,rows:0,starts:['BR','TL'],limit:64,showIp:true,host:'pixelled',ssid:'',wifi:'',ip:'',access:'pass',salt:'',userhash:'',mcp:false,tools:['panel_status'],mcpkey:'',preserve:false};
 let step=0,mode='new',base=null,wires=false,url='',busy=false,reading=0;
@@ -41,7 +41,7 @@ function current(){
  for(const id of numbers)c[id]=num(id);
  for(const id of strings)c[id]=val(id);
  c.starts=all('#starts select').map(x=>x.value);
- c.tools=Object.keys(tools).filter(on);
+ c.tools=Object.keys(tools).filter(id=>on(id)&&!$(id).disabled);
  c.mcp=on('mcp');c.showIp=on('showIp');
  if(c.mcp)c.preserve=false;
  return c;
@@ -102,7 +102,7 @@ function verify(raw){
  hardware(c);network(c);
  check(['pass','key','locked'].includes(c.access));
  check(c.access==='pass'?(key(c.userhash)&&/^[a-f0-9]{32}$/.test(c.salt)):(!c.salt&&!c.userhash));
- check(Array.isArray(c.tools)&&c.tools.length<=9&&new Set(c.tools).size===c.tools.length&&c.tools.every(t=>typeof t==='string'&&Object.hasOwn(tools,t)));
+ check(Array.isArray(c.tools)&&c.tools.length<=Object.keys(tools).length&&new Set(c.tools).size===c.tools.length&&c.tools.every(t=>typeof t==='string'&&Object.hasOwn(tools,t)));
  check(!c.mcp||(c.tools.length&&!c.preserve&&key(c.mcpkey)));
  check(!c.mcpkey||(key(c.mcpkey)&&![c.token,c.admin].includes(c.mcpkey)));
  return c;
@@ -121,18 +121,18 @@ $('importFile').onchange=async()=>{
  }catch(e){if(ticket!==reading)return;error(e instanceof SyntaxError?'JSON-Datei nicht lesbar.':e.message)}
 };
 $('allTools').onclick=()=>{
- for(const id of Object.keys(tools))$(id).checked=true;
+ for(const id of Object.keys(tools))if(!$(id).disabled)$(id).checked=true;
  error('');refresh();
 };
 function refresh(){
- $('toolCount').textContent=Object.keys(tools).filter(on).length+' von '+Object.keys(tools).length+' aktiv';
+ $('toolCount').textContent=Object.keys(tools).filter(id=>!$(id).disabled&&on(id)).length+' von '+Object.keys(tools).filter(id=>!$(id).disabled).length+' aktiv';
  const c=current(),legacy=c.preserve||base?.preserve;
  $('lv').textContent=c.limit+' / 255';
  $('passbox').hidden=c.access!=='pass';$('keep').textContent=base?.userhash?'· leer lassen zum Beibehalten':'';
  $('accessNote').textContent={key:'Anmeldung mit Privat/display.key.',pass:'Das Studio-Passwort wird nicht im Paket gespeichert. Für die API gilt zusätzlich der Anzeigeschlüssel.',locked:'Die direkte Benutzeranmeldung und die Anzeige-API bleiben gesperrt.'}[c.access];
  $('mcpbox').hidden=!c.mcp;$('rotateBox').hidden=!base?.mcpkey;
  $('mcpkeep').hidden=!legacy||c.mcp;
- $('mcpnote').textContent=legacy?'Achtung! Aktivieren ersetzt den bisherigen KI-Schlüssel und die Freigaben.':'Wähle die Werkzeuge, die Strata verwenden darf.';
+ $('mcpnote').textContent=legacy?'Achtung! Aktivieren ersetzt den bisherigen KI-Schlüssel und die Freigaben.':'Alle Werkzeuge erlauben zusammen auch das Auslesen der Anzeige sowie das Schreiben und Löschen von Motiven im Flash-Speicher.';
  $('geom').hidden=true;
  try{hardware(c)}catch(e){$('geom').hidden=false;$('geom').textContent=e.message}
  draw(c,!$('geom').hidden);

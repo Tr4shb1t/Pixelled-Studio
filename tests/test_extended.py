@@ -1,0 +1,211 @@
+"""Integration with Pixelled's real in-memory matrix and temporary flash files."""
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import pixelled
+from studio import ROOT
+sys.path.insert(0,str(ROOT/"pico"))
+from plapp import App
+from plmcp import MCP, TOOLS, EXTRA, schema
+from plstore import Slots
+
+
+class Extended(unittest.TestCase):
+    def setUp(self):
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(os.chdir,os.getcwd())
+        os.chdir(tmp.name)
+        self.app=App(pixelled,Slots(),None,64,lambda:None)
+        self.d=self.app.display
+        self.m=MCP(self.app)
+        self.grant(TOOLS)
+        timer=patch("pldisplay.ticks_ms",return_value=0)
+        self.now=timer.start()
+        self.addCleanup(timer.stop)
+        t=patch("plcanvas.ticks_ms",self.now)
+        t.start()
+        self.addCleanup(t.stop)
+
+    def grant(self,names):
+        self.m.configure(dict(enabled=True,tools=list(names),digest="ab"*32))
+
+    def go(self,name,**args):
+        r=self.m.call("panel_"+name,args)["content"][0]["text"]
+        return None if r=="OK" else json.loads(r)
+
+    def at(self,ms):
+        self.now.return_value=ms
+        self.d.draw()
+
+    def screen(self):
+        return self.go("snapshot")["rgb"]
+
+    def solid(self,c,slot=None):
+        self.go("gradient",start=c,end=c)
+        if slot:
+            self.go("store",action="save",slot=slot)
+
+    def test_switch_with_fragmented_heap(self):
+        import pldisplay
+        self.go("animation",frames=[["x."],[".x"]],palette={"x":"abcdef"})
+        new=dict(mode="effect",effect="snow")
+        with patch("pldisplay.validate",side_effect=[MemoryError(),ValueError()]):
+            with self.assertRaises(ValueError):
+                self.d.scene(new)
+        self.assertIsNone(self.d.spec[2][4])
+        self.at(100)
+        self.assertIn("abcdef",self.screen())
+        self.go("animation",frames=[["x."],[".x"]],palette={"x":"abcdef"})
+        with patch("pldisplay.validate",side_effect=[MemoryError(),pldisplay.validate(new,self.d.m,64,10)]):
+            self.d.scene(new)
+        self.assertEqual(self.d.mode,"effect")
+
+    def test_scopes(self):
+        self.assertEqual(len(set(TOOLS)),28)
+        self.assertEqual(len(EXTRA),19)
+        self.assertLess(len(json.dumps([schema(n) for n in TOOLS])),30000)
+        self.grant(TOOLS[:9])
+        self.assertEqual(MCP(self.app).allowed,list(TOOLS[:9]))
+        for n in EXTRA:
+            with self.assertRaisesRegex(ValueError,"disabled"):
+                self.m.call(n,{})
+        self.grant(["panel_info"])
+        self.assertEqual(self.go("info")["block_pixels"],128)
+        self.app.slots.pending=True
+        with self.assertRaisesRegex(ValueError,"progress"):
+            self.go("info")
+
+    def test_drawing_and_readback(self):
+        self.solid("123456")
+        self.go("canvas",x=30,y=15,rows=[".b"],palette={"b":"2122fe"})
+        self.assertEqual(self.screen(),"123456"*511+"2122fe")
+        self.go("shift",dx=1,dy=1,wrap=True)
+        self.assertEqual(self.screen(),"2122fe"+"123456"*511)
+        self.go("shift",dx=-1,dy=0)
+        self.assertEqual(self.screen(),("123456"*31+"000000")*16)
+        self.go("gradient",axis="y",start="000000",end="ffffff")
+        self.assertEqual(self.screen()[-6:],"ffffff")
+        for shape,args in (("line",dict(x2=4,y2=3)),("rect",dict(width=5,height=6,fill=True)),
+                           ("dot",{}),("circle",dict(radius=2,fill=True))):
+            self.go("draw",shape=shape,color="ff2233",x=2,y=2,**args)
+            self.assertEqual(self.screen()[396:402],"ff2233")
+        before=self.screen()
+        with self.assertRaises(ValueError):
+            self.go("canvas",x=31,rows=["xx"],palette={"x":"ffffff"})
+        self.assertEqual(before,self.screen())
+        self.go("brightness",brightness=1)
+        self.assertEqual(before,self.screen())
+        with self.assertRaises(ValueError):
+            self.d.save()
+        self.assertFalse(Path("pl.start").exists())
+
+    def test_layers_and_midnight(self):
+        self.solid("000000")
+        self.go("clock",time="23:59:59",layer=1)
+        self.go("ticker",text="TEST",width=8,x=5,y=6,layer=2,ms=50)
+        self.go("sprite",x=30,y=12,rows=["x"],palette={"x":"1234ff"},ms=100,layer=3)
+        self.at(200)
+        pixels=self.screen()
+        self.assertEqual(pixels[(32*12+30)*6:][:6],"1234ff")
+        self.assertTrue(any(pixels[32*6*6:32*11*6].strip("0")))
+        for row in range(6,11):
+            s=pixels[row*192:][:192]
+            self.assertFalse((s[:30]+s[78:]).strip("0"))
+        self.at(1000)
+        self.assertEqual(self.d.live.items[0].step,0)
+        self.go("layers",action="remove",layer=3)
+        self.assertEqual(self.go("layers",action="list")["layers"],["clock","ticker",None])
+        self.go("weather",layer=3,y=11,condition="rain",celsius=-5)
+        self.go("progress",y=7,width=10,height=1,percent=50,layer=2,color="00ff00")
+        self.assertEqual(self.screen()[7*192:][:30],"00ff00"*5)
+        self.go("draw",shape="dot",x=0,y=0,color="ff1234")
+        self.go("layers",action="clear")
+        self.assertEqual(self.screen(),"ff1234"+"000000"*511)
+        self.go("off")
+        self.assertIsNone(self.d.live)
+
+    def test_slot_safety_and_upload(self):
+        self.solid("010203",1)
+        f=Path("pl.pic1")
+        before=f.read_bytes()
+        args=dict(slot=1,ms=100,count=2,rgb="aa3344"*128)
+        with self.assertRaises(ValueError):
+            self.go("upload",index=0,block=0,**args)
+        args["replace"]=True
+        self.assertFalse(self.go("upload",index=0,block=0,**args)["stored"])
+        with self.assertRaises(ValueError):
+            self.go("upload",index=0,block=2,**args)
+        self.assertEqual(f.read_bytes(),before)
+        for b in (1,2,3):
+            self.go("upload",index=0,block=b,**args)
+        self.assertEqual(f.read_bytes(),before)
+        args["rgb"]="45ff45"*512
+        self.assertTrue(self.go("upload",index=1,**args)["stored"])
+        self.go("play",slot=1)
+        self.assertEqual(self.screen(),"aa3344"*512)
+        with self.assertRaises(ValueError):
+            self.go("store",slot=1,action="delete")
+        self.at(100)
+        self.assertEqual(self.screen(),args["rgb"])
+        self.at(200)
+        self.assertEqual(self.screen(),"aa3344"*512)
+        self.go("off")
+        self.assertEqual(self.go("store",action="list")["slots"],[dict(slot=1,frames=2,ms=100)])
+        self.go("store",slot=1,action="delete")
+        self.assertFalse(f.exists())
+
+    def test_maximum_animation(self):
+        for i in range(64):
+            r=self.go("upload",slot=8,index=i,count=64,ms=40,rgb=("%02x0000"%i)*512)
+            self.assertEqual(r["stored"],i==63)
+        self.assertEqual(Path("pl.pic8").stat().st_size,98312)
+        self.go("play",slot=8)
+        self.at(2520)
+        self.assertEqual(self.screen(),"3f0000"*512)
+        self.at(2560)
+        self.assertEqual(self.screen(),"000000"*512)
+
+    def test_playlist_fade_schedule(self):
+        self.solid("ff0000",1)
+        self.solid("0000ff",2)
+        self.go("transition",slot=1,duration_ms=500)
+        self.at(250)
+        self.assertEqual(self.screen(),"7f0080"*512)
+        self.at(500)
+        self.assertEqual(self.screen(),"ff0000"*512)
+        self.go("playlist",slots=[1,2],seconds=2)
+        self.at(2500)
+        self.assertEqual(self.screen(),"0000ff"*512)
+        self.at(4500)
+        self.assertEqual(self.screen(),"ff0000"*512)
+        self.go("schedule",time="23:59:59",entries=[dict(at="15:00",slot=1),dict(at="00:00",slot=2)])
+        self.assertEqual(self.screen(),"ff0000"*512)
+        self.at(5500)
+        self.assertEqual(self.screen(),"0000ff"*512)
+        with self.assertRaises(ValueError):
+            self.go("store",action="save",slot=1,replace=True)
+        self.go("schedule",time="00:00:00",entries=[dict(at="12:00",slot=1),dict(at="01:00",slot=2)])
+        self.assertEqual(self.screen(),"ff0000"*512)
+
+    def test_bounded_commands(self):
+        self.go("program",ms=50,ops=[["dot",None,["frame",32,"%"],[0],[1],[2],[3]]])
+        self.at(50)
+        self.assertEqual(self.screen()[:12],"000000010203")
+        for n,params in (("program",dict(ms=16,ops=[["import",None]])),
+                         ("clock",dict(time="24:00:00")),("clock",dict(time="00:60:00")),
+                         ("gradient",dict(start="zzzzzz",end="ababab")),
+                         ("ticker",dict(y=12,text="HEY")),("sprite",dict(rows=["x"*9]*8,palette={"x":"abcdef"})),
+                         ("schedule",dict(time="02:03:04",entries=[dict(slot=1,at="02:00")]*2)),
+                         ("store",dict(action="delete",slot=True)),("play",dict(slot="../")),
+                         ("playlist",dict(slots=[False],seconds=1)),("info",dict(code="x")),
+                         ("upload",dict(slot=1,index=0,count=2,ms=40,rgb="zz"*1536))):
+            with self.subTest(n=n),self.assertRaises(ValueError):
+                self.go(n,**params)
+        self.assertEqual(self.d.mode,"led")
+        self.assertFalse(Path("pl.pic.tmp").exists())

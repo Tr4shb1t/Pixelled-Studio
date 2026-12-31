@@ -82,6 +82,7 @@ async function generate(c){
  c.mcp?'   Privat/strata.json enthält einen geheimen Zugang. IP prüfen und den Eintrag lokal in Strata übernehmen.':'   Bei der Einrichtung war kein KI-Zugang aktiviert.',
  '   Bionic als Webadresse einrichten. Als Zugriffstoken nur den MCP-Schlüssel einfügen, ohne Bearer und ohne zusätzlichen Authorization-Header.',
  '   Nur das Status-Werkzeug zum ersten Test verwenden. Live-Einstellungen im Expertenmodus prüfen.',
+ files['Privat/MCP.de.md']?'   Anleitung mit Beispielen und optionaler Ebenen-Demo in Privat/MCP.de.md oder Privat/MCP.md.':'',
  '   Nach Änderungen im lokalen Studio die aktuellen mcp-*.key separat sichern. device.json ist eine Momentaufnahme.',
  '6. Gerätetest ohne Änderungen im Ordner Privat mit python3 test_pico.py '+ip,
  '7. Für spätere Änderungen Privat/device.json im Offline-Assistenten laden.',

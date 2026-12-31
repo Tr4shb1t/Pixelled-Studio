@@ -61,11 +61,11 @@ class Http:
         while self.sessions and not 0 <= ticks_diff(now,self.sessions[0][1]) < 43200000:
             self.sessions.pop(0)
 
-    def dispatch(self, method, path, headers, body):
+    def dispatch(self, method, path, headers, body, stream=False):
         if path == "/mcp":
             if self.mcp is None:
                 return 404, {"error":"MCP unavailable"}
-            return self.mcp.http(method, headers, body, same)
+            return self.mcp.http(method, headers, body, same, stream)
         auth=headers.get(b"authorization", b"")
         master=same(auth,self.token)
         now=ticks_ms()
@@ -166,7 +166,7 @@ class Http:
             raise ValueError("HTTP-Laenge")
         if size > len(body):
             body += await r.readexactly(size-len(body))
-        return self.dispatch(method, path, headers, body)
+        return self.dispatch(method, path, headers, body, True)
 
     async def serve(self, r, w):
         # MCP clients can issue GET and tools/list together. Keep only one
@@ -188,6 +188,9 @@ class Http:
             status, result = await self.request(r)
         except (ValueError, KeyError, TypeError, SyntaxError, UnicodeError) as e:
             status, result = 400, {"error":str(e)[:150] or "Ungueltige Eingabe"}
+        except MemoryError:
+            gc.collect()
+            status, result = 503, {"error":"RAM knapp. Erst Panel aus, dann erneut versuchen."}
         except Exception as e:
             status, result = 500, {"error":repr(e)[:150]}
         header = "HTTP/1.0 %d %s\r\nConnection: close\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\n" % (status, "OK" if status == 200 else "Error")
@@ -206,6 +209,36 @@ class Http:
                         break
                     w.write(block)
                     await w.drain()
+        elif (type(result.get("result")) is dict and
+              (type(result["result"].get("tools")) is tuple or "_rgb" in result["result"])):
+            # Close-delimited HTTP/1.0. Stream large results, keeping any
+            # protocol-specific metadata in the same JSON-RPC response.
+            from plmcp import schema,content
+            info=result["result"]
+            w.write((header+"Content-Type: application/json\r\n\r\n").encode())
+            w.write(b'{"jsonrpc":"2.0","id":'+json.dumps(result["id"]).encode()+b',"result":{')
+            if "_rgb" in info:
+                rgb=info.pop("_rgb")
+                # Only digits and hex go inside the escaped text. The template
+                # is independent of the client-controlled RPC id.
+                msg=content(json.dumps(dict(width=hw.W,height=hw.H,rgb="~")))
+                head,tail=json.dumps(msg)[1:-1].split("~")
+                w.write(head.encode())
+                for i in range(0,len(rgb),256):
+                    w.write(binascii.hexlify(rgb[i:i+256]))
+                    await w.drain()
+                w.write(tail.encode())
+            else:
+                w.write(b'"tools":[')
+                for i,name in enumerate(info.pop("tools")):
+                    if i:
+                        w.write(b",")
+                    w.write(json.dumps(schema(name)).encode())
+                    await w.drain()
+                w.write(b"]")
+            if info:
+                w.write(b","+json.dumps(info).encode()[1:-1])
+            w.write(b"}}")
         else:
             payload = json.dumps(result).encode()
             w.write((header + "Content-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(payload)).encode())

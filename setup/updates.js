@@ -11,6 +11,10 @@ function compare(a,b){
 }
 function selectPackage(v,files){
  selected=v;activeAssets=files;
+ for(const id of Object.keys(tools).slice(9)){
+  $(id).disabled=!files['Pico/studio/plspec.mpy'];
+  $(id).parentElement.hidden=$(id).disabled;
+ }
  $('selection').textContent=versionName(v);
  $('origin').textContent=v===bundled?'Enthalten':'Von GitHub';
  $('resetVersions').hidden=v===bundled;
@@ -54,7 +58,9 @@ async function retrieve(v,kind){
  const p=await downloadFile(v[kind+'Hash']);
  packageCheck(p?.version===v[kind]&&p.kind===kind&&p.files&&typeof p.files==='object');
  const expected=Object.keys(assets).filter(path=>isLibrary(path)===(kind==='pixelled')&&
-   !(path==='Pico/pixelled/_native.mpy'&&v.pixelled==='1.1.0'));
+   !(path==='Pico/pixelled/_native.mpy'&&v.pixelled==='1.1.0')&&
+   !(v.studio==='0.1.2'&&path.startsWith("Privat/MCP."))&&
+   !(v.studio==='0.1.2'&&/^Pico\/studio\/pl(canvas|media|spec)\.mpy$/.test(path)));
  packageCheck(Object.keys(p.files).length===expected.length);
  for(const name of expected){
   const encoded=p.files[name];

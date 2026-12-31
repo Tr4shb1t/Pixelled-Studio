@@ -93,7 +93,7 @@ async def main():
         else:
             assert b.status()==(405 if second=="GET" else 200)
             listing = a if first=="tools/list" else b
-            assert len(listing.result()["tools"])==9
+            assert len(listing.result()["tools"])==len(TOOLS)
     if old:
         return
     # Hold a full response, enqueue two tasks and force the admission limit.

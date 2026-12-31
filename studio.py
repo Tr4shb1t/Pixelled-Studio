@@ -119,10 +119,11 @@ class Panel:
         try:
             conn.request("POST","/mcp",json.dumps(body).encode(),headers)
             res = conn.getresponse()
-            raw = res.read(8193)
+            limit = 32768 if method=="tools/list" else 8192
+            raw = res.read(limit+1)
             if rid is None and res.status == 202:
                 return None
-            if res.status != 200 or len(raw)>8192:
+            if res.status != 200 or len(raw)>limit:
                 raise ValueError(f"MCP-Antwort HTTP {res.status}")
             reply = json.loads(raw)
             if reply.get("id") != rid or "result" not in reply:
@@ -142,10 +143,12 @@ class Panel:
     def upload(self, data):
         files = package(data)
         manifest = {n:[len(b),hashlib.sha256(b).hexdigest()] for n,b in files.items()}
-        self.sign("/admin/begin", json.dumps(manifest).encode())
+        status = self.sign("/admin/begin", json.dumps(manifest).encode())
+        # On constrained boards the HTTP parser may need several copies of a block.
+        chunk = 1024 if (status.get("free") or 0) < 32768 else 3072
         for name, value in files.items():
-            for i in range(0,len(value),3072):
-                self.sign(f"/admin/chunk/{name}/{i}", value[i:i+3072])
+            for i in range(0,len(value),chunk):
+                self.sign(f"/admin/chunk/{name}/{i}", value[i:i+chunk])
         self.sign("/admin/launch")
         return {"restarting":True}
 

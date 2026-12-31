@@ -148,7 +148,20 @@ with sync_playwright() as pw:
  p.click('#mcpAll')
  assert p.evaluate("toolIds.every(id=>document.getElementById(id).checked)")
  p.uncheck('#panel_off')
- assert p.evaluate("toolIds.filter(id=>document.getElementById(id).checked).length===8")
+ assert p.evaluate("toolIds.filter(id=>document.getElementById(id).checked).length===27")
+ p.check('#panel_off')
+ go('mcpSave')
+ go('mcpTest')
+ assert '28 Werkzeuge' in p.inner_text('#mcpNotice'),p.inner_text('#mcpNotice')
+ test_pico.layers_demo(panel)
+ assert panel.request("/api/status")["mode"]=="layers"
+ snapshot=panel.rpc(studio.mcp_local.access(panel,studio.PRIVATE),"test~id","tools/call",
+                    {"name":"panel_snapshot","arguments":{}},"2025-11-25")
+ pixels=json.loads(snapshot["content"][0]["text"])
+ assert len(bytes.fromhex(pixels["rgb"]))==pixels["width"]*pixels["height"]*3
+ assert not snapshot["isError"]
+ go('refresh','layers')
+ assert not p.is_visible('#save')
  go('maintenance')
  assert Path('Pico/pl.usb').read_bytes()==b'1'
  go('maintenance')

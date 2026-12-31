@@ -83,6 +83,8 @@ The Pico supports JSON responses to POST, with HTTP 202 for accepted notificatio
 | `panel_stop` | `{}` pauses. `{"resume":true}` resumes. |
 | `panel_speed` | `{"ms":140}` |
 
+[19 more tools with examples](MCP.md) extend the original nine. Pause and speed controls apply to the original animations and effects.
+
 Use the separate brightness tool. Tools cannot execute Python, change the maximum, save startup content, update libraries or manage credentials.
 
 The optional [legacy stdio adapter](pixelled_mcp.py) uses the display API with its own tools. The Pico's MCP allowlist does not apply to that route. For a local client install `mcp==1.29.0` in a virtual environment and start the script with `PIXELLED_IP` and `PIXELLED_TOKEN` set to the board address and display key. Prefer the direct endpoint for per-tool permissions.

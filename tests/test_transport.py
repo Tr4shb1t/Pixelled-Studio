@@ -3,10 +3,21 @@ import http.client
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
-from studio import PicoConnection
+from studio import Panel, PicoConnection
 
 
 class TransportTests(TestCase):
+    def test_ota_chunk_budget(self):
+        for free,block in [(18000,1024),(None,1024),(78000,3072)]:
+            panel=Panel("127.0.0.1","unused")
+            body=bytes(range(256))*13
+            with patch("studio.package",return_value={"test.mpy":body}), \
+                 patch.object(panel,"sign",return_value={"free":free}) as sign:
+                panel.upload(b"")
+            writes=sign.call_args_list[1:-1]
+            self.assertEqual([a.args for a in writes],
+                [("/admin/chunk/test.mpy/"+str(i),body[i:i+block]) for i in range(0,len(body),block)])
+
     def test_only_new_mcp_connection_pauses_before_sending(self):
         for path in ("/mcp", "/api/status", "/admin/status", "/admin/chunk/x/0"):
             events = []

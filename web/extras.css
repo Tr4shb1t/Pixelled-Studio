@@ -31,3 +31,8 @@
 :root[data-theme="light"] #source::selection{background:#c9e2ff;color:#132432}
 :root[data-theme="light"] #connectionJSON{background:#eff4f7;color:#17364a}
 :root[data-theme="light"] #mcpState.on{background:#d0f7e7;color:#075e40}
+
+#mcpPanel .toolGroup{border-top:1px solid var(--line);margin:0}
+#mcpPanel .toolGroup summary{font-weight:650;font-size:15px;cursor:pointer;padding:15px 0}
+#mcpPanel .toolGroup code{font-size:12px;color:var(--muted)}
+#mcpPanel #mcpTotal{margin-left:auto;font-variant-numeric:tabular-nums}

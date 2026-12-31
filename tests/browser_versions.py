@@ -78,15 +78,15 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     expect(p.locator("#error")).to_contain_text("8")
     p.check("#mcp")
     click("allTools")
-    assert p.locator("#tools input:checked").count()==9
+    assert p.locator("#tools input:checked").count()==28
     p.uncheck("#panel_off")
-    expect(p.locator("#toolCount")).to_contain_text("8 von 9")
+    expect(p.locator("#toolCount")).to_contain_text("27 von 28")
     password("12345678")
-    expect(p.locator("#review")).to_contain_text("8 Werkzeuge")
+    expect(p.locator("#review")).to_contain_text("27 Werkzeuge")
     orig = submit("offline.zip")
     with zipfile.ZipFile(orig) as z:
         perms=json.loads(z.read("Pico/pl.mcp"))["tools"]
-        assert len(perms)==8 and "panel_off" not in perms
+        assert len(perms)==27 and "panel_off" not in perms
     load("edit",orig)
     click()
     click()
@@ -99,10 +99,10 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     expect(p.locator("#error")).to_contain_text("8")
     click("allTools")
     password("aNewPass")
-    expect(p.locator("#review")).to_contain_text("9 Werkzeuge")
+    expect(p.locator("#review")).to_contain_text("28 Werkzeuge")
     edited=submit("edited.zip")
     with zipfile.ZipFile(edited) as z:
-        assert len(json.loads(z.read("Pico/pl.mcp"))["tools"])==9
+        assert len(json.loads(z.read("Pico/pl.mcp"))["tools"])==28
     load("update",edited)
     assert not events
     issue="offline"

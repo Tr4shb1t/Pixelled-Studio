@@ -76,7 +76,7 @@ Der direkte Gerätezugang unterstützt ein gemeinsames Passwort, einen Anzeigesc
 
 ## KI-Zugriff
 
-Aktiviere MCP im Assistenten oder im lokalen Expertenmodus. Beginne mit **Status lesen** im Assistenten oder **Status abfragen** im Expertenmodus. **Alle aktivieren** markiert alle neun Werkzeuge. Speichere nur die gewünschten Freigaben. Der Client verbindet sich direkt mit dem Pico. Der Expertenserver darf beendet sein.
+Aktiviere MCP im Assistenten oder im lokalen Expertenmodus. Beginne mit **Status lesen** im Assistenten oder **Status abfragen** im Expertenmodus. **Alle aktivieren** markiert alle [28 Werkzeuge](MCP.de.md). Speichere nur die gewünschten Freigaben. Der Client verbindet sich direkt mit dem Pico. Der Expertenserver darf beendet sein.
 
 | Client | Einrichtung |
 |---|---|
