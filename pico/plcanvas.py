@@ -5,19 +5,46 @@ from pldisplay import normal,ticks_ms,ticks_diff
 from planim import bitmap,colors,rgb,reflect,check
 
 
+def offsets(m):
+    # The wiring is immutable for the lifetime of a Studio matrix. Keep one
+    # table shared by readback and moving sprites (2 bytes per logical LED).
+    table=getattr(m,"_studio_offsets",None)
+    if table is None:
+        from array import array
+        table=array("H")
+        for y in range(H):
+            for x in range(W):
+                table.append(m.index(x,y)*m.bpp)
+        m._studio_offsets=table
+    return table
+
+
 def snapshot(m):
     # Convert GRB(W) in physical wiring order to row-major logical RGB.
     out=bytearray(3*W*H)
     p=0
     buf=m.buf
-    for y in range(H):
-        for x in range(W):
-            i=m.index(x,y)*m.bpp
-            out[p]=buf[i+1]
-            out[p+1]=buf[i]
-            out[p+2]=buf[i+2]
-            p+=3
+    for i in offsets(m):
+        out[p]=buf[i+1]
+        out[p+1]=buf[i]
+        out[p+2]=buf[i+2]
+        p+=3
     return out
+
+
+def mini_bitmap(text,pad=0):
+    # The mini font uses three bits per character plus one space. Pack two
+    # glyphs into each byte. Pad the ticker on both sides for clipped reads.
+    from pixelled.fonts import glyph
+    pitch=(len(text)+1)//2+2*pad
+    data=bytearray(5*pitch)
+    for i,ch in enumerate(text):
+        p=pad+i//2
+        shift=4*(i&1)
+        for row in glyph(ch,"mini")[2]:
+            data[p]|=(row&224)>>shift
+            p+=pitch
+    return data
 
 
 def seconds(s,full=True):
@@ -101,15 +128,19 @@ class Overlay:
         self.last=ticks_ms()
         self.rest=0
         if k=="ticker":
-            from pixelled.fonts import glyph
             self.w=a.get("width",W-x)
             size(x,y,self.w,5)
-            self.glyphs=[glyph(c,"mini")[2] for c in normal(a["text"])]
+            text=normal(a["text"])
+            self.stride=(self.w+7)//8
+            self.strip=mini_bitmap(text,self.stride)
+            self.mask=bytearray(5*self.stride)
+            self.last_col=-1
             self.period=a.get("ms",90)
-            self.cycle=self.w+4*len(self.glyphs)
+            self.cycle=self.w+4*len(text)
         elif k=="clock":
             size(x,y,19,5)
             self.period=1000
+            self.minute=-1
             self.step=seconds(a["time"])
             self.cycle=86400
         elif k=="weather":
@@ -130,7 +161,7 @@ class Overlay:
             self.period=a.get("ms",120)
             self.cycle=2*max(1,W-self.w)*max(1,H-self.h)
             check(sum(c!="." for row in rows for c in row)<=64,"Max 64 sprite pixels")
-            self.dots=[(i,j,pal[c]) for j,row in enumerate(rows) for i,c in enumerate(row) if c!="."]
+            self.dots=[(j*W+i,pal[c]) for j,row in enumerate(rows) for i,c in enumerate(row) if c!="."]
             check(0<len(self.dots)<=64,"Use 1..64 sprite pixels")
 
     def draw(self,m,now):
@@ -141,7 +172,11 @@ class Overlay:
             self.rest=elapsed%self.period
         t,x,y,c=self.step,self.x,self.y,self.color
         if self.kind=="clock":
-            m.set_text(x,y,"%02d:%02d"%(t//3600,t//60%60),c,font="mini")
+            minute=t//60
+            if minute!=self.minute:
+                self.mask=mini_bitmap("%02d:%02d"%(minute//60,minute%60))
+                self.minute=minute
+            m.set_pixel_bitmap(x,y,19,5,self.mask,c)
         elif self.kind=="weather":
             m.set_pixel_bitmap(x,y,5,5,self.icon,c)
             m.set_text(x+6,y,self.text,c,font="mini")
@@ -150,18 +185,38 @@ class Overlay:
             if self.done:
                 m.rect(x,y,self.done,self.h,c,fill=True)
         elif self.kind=="ticker":
-            # Clip both edges without touching adjacent layers.
-            for i in range(max(0,(t-self.w)//4),min(len(self.glyphs),t//4+1)):
-                start=self.w-t+4*i
-                for j,b in enumerate(self.glyphs[i]):
-                    for u in range(3):
-                        if 0<=start+u<self.w and b & (128>>u):
-                            m.set_pixel(x+start+u,y+j,c)
+            # Move the 5-row window only when the text advances. Pixelled
+            # draws the entire visible mask in one bitmap operation.
+            if t!=self.last_col:
+                src,dst,n=self.strip,self.mask,self.stride
+                col=n*8-self.w+t
+                shift=col&7
+                p=col//8
+                skip=len(src)//5-n
+                q=0
+                for j in range(5):
+                    for i in range(n):
+                        dst[q]=((src[p]<<shift)&255)|(src[p+1]>>(8-shift))
+                        q+=1
+                        p+=1
+                    p+=skip
+                self.last_col=t
+            m.set_pixel_bitmap(x,y,self.w,5,self.mask,c)
         else:
             left=reflect(x+t*self.dx,W-self.w)
             top=reflect(y+t*self.dy,H-self.h)
-            for i,j,color in self.dots:
-                m.set_pixel(left+i,top+j,color)
+            origin=top*W+left
+            table,buf=offsets(m),m.buf
+            white=m.bpp==4
+            # The Studio framebuffer stores full-level GRB(W). Master
+            # brightness and the hardware limit still apply in show().
+            for pos,color in self.dots:
+                i=table[origin+pos]
+                buf[i]=color[1]
+                buf[i+1]=color[0]
+                buf[i+2]=color[2]
+                if white:
+                    buf[i+3]=0
 
 
 class Layers:

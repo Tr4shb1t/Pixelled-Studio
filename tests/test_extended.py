@@ -130,6 +130,61 @@ class Extended(unittest.TestCase):
         self.go("off")
         self.assertIsNone(self.d.live)
 
+    def test_ticker_mask_and_clock_cache(self):
+        from plcanvas import Overlay
+        m=self.d.m
+        for width in (1,3,7,8,9,17,31,32):
+            x=32-width
+            ticker=Overlay("ticker",dict(text="A:Ä5",x=x,y=2,width=width,ms=50,color="abcdef"))
+            for col in range(ticker.cycle+1):
+                m.clear()
+                ticker.draw(m,col*50)
+                actual=bytes(m.buf)
+                m.clear()
+                m.set_text(x+width-col%ticker.cycle,2,"A:Ä5",(171,205,239),font="mini")
+                for y in range(2,7):
+                    for j in range(x):
+                        m.set_pixel(j,y,(0,0,0))
+                self.assertEqual(actual,bytes(m.buf),(width,col))
+        clock=Overlay("clock",dict(time="23:59:58",x=2,y=3,color="abc123"))
+        for t,label in ((0,"23:59"),(1000,"23:59"),(2000,"00:00"),(362000,"00:06")):
+            m.clear()
+            clock.draw(m,t)
+            actual=bytes(m.buf)
+            m.clear()
+            m.set_text(2,3,label,(171,193,35),font="mini")
+            self.assertEqual(actual,bytes(m.buf))
+
+    def test_snapshot_and_sprite_wiring(self):
+        import plcanvas
+        from pldisplay import Brightness,matrix
+        import plhw
+        for bpp in (3,4):
+            for rows in (True,False):
+                with patch.object(plhw,"BPP",bpp), patch.object(plhw,"ROWS",rows):
+                    m=matrix(pixelled,None,Brightness(64))
+                for y in range(16):
+                    for x in range(32):
+                        m.set_pixel(x,y,(x,y,9,97))
+                before=bytes(m.buf)
+                spr=plcanvas.Overlay("sprite",dict(x=30,y=7,rows=[".b","a."],
+                    palette={"a":"fe10cc","b":"000000"},ms=40))
+                spr.draw(m,0)
+                data=plcanvas.snapshot(m)
+                actual=bytes(m.buf)
+                m.buf[:]=before
+                m.set_pixel(31,7,(0,0,0))
+                m.set_pixel(30,8,(254,16,204))
+                self.assertEqual(actual,bytes(m.buf))
+                expected=bytearray()
+                for y in range(16):
+                    for x in range(32):
+                        expected.extend(m.get_pixel(x,y)[0][:3])
+                self.assertEqual(data,expected)
+                with patch.object(m,"index",side_effect=AssertionError("cache miss")):
+                    self.assertEqual(plcanvas.snapshot(m),expected)
+                    spr.draw(m,40)
+
     def test_slot_safety_and_upload(self):
         self.solid("010203",1)
         f=Path("pl.pic1")
