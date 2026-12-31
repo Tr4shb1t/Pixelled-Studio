@@ -125,6 +125,36 @@ class StudioPerformance(unittest.TestCase):
         with self.assertRaises(ValueError):
             package(data("1.2.0",False))
 
+    def test_multicolor_heartbeat(self):
+        m = self.d.m
+        symbols = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef"
+        palette = {c:"%06x"%((i*327103+0x987635)%0x1000000)
+                   for i,c in enumerate(symbols)}
+        for rows, x, y, pal in (([symbols]*16,0,0,palette),
+                                ([".aB","f.X"],9,5,palette),
+                                (["..."],1,1,{})):
+            scene = dict(mode="effect",effect="pulse",ms=16,rows=rows,
+                         palette=pal,x=x,y=y)
+            spec = planim.prepare(scene)
+            pixels = spec[-1][2]
+            self.assertEqual(len(pixels),3*len(rows)*len(rows[0]))
+            self.assertEqual(len(spec[-1][3]),len(set(planim.BEAT)))
+            for t,level in enumerate(planim.BEAT):
+                m.clear()
+                for j,row in enumerate(rows):
+                    for i,c in enumerate(row):
+                        if c!=".":
+                            rgb=bytes.fromhex(pal[c])
+                            m.set_pixel(x+i,y+j,tuple(v*level//255 for v in rgb))
+                expected=bytes(m.buf)
+                m.clear()
+                with patch.object(m,"set_pixel",side_effect=AssertionError), \
+                     patch.object(m,"set_pixel_bitmap_rgb",wraps=m.set_pixel_bitmap_rgb) as bitmap:
+                    planim.render(m,spec,t)
+                    bitmap.assert_called_once()
+                    self.assertIs(bitmap.call_args.args[4],pixels)
+                self.assertEqual(bytes(m.buf),expected,t)
+
     def test_particles(self):
         # Render against the original per-pixel formulas, including collisions,
         # the pause between meteors and the frame counter rollover.

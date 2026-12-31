@@ -129,6 +129,12 @@ with sync_playwright() as pw:
  assert panel.request('/api/status')['frame_ms']==50
  p.click('#aEffects')
  go('aSend','effect')
+ p.select_option('#aKind','pulse')
+ p.check('#aCustom')
+ p.click('#aRates [data-ms="16"]')
+ go('aSend','effect')
+ pulse=panel.request('/api/status')
+ assert pulse['motion']['effect']=='pulse' and pulse['frame_ms']==16 and not pulse['error']
  tab('code');go('run','led');go('save','led')
  p.fill('#source','def draw(m, frame, state):\n    import os\n    return 100')
  go('run');assert 'Zeile' in p.inner_text('#msg')

@@ -8,6 +8,7 @@
 - Studio startet weiterhin mit 1.1.0. Mit 1.2.0 nutzt es Parallel Mix bei DMA. Die Bildsteuerung unterstützt bis zu 60 FPS und verwirft nach langen Pausen überfällige Zeitvorgaben.
 - Kurze Bildfolgen und Effektmotive werden für die beschleunigte Bitmap-Ausgabe vorbereitet. Der Zwischenspeicher für Bildfolgen ist auf 12 KiB begrenzt.
 - Schnee und Sternschnuppe verwenden pro Bild eine einzige RGB-Bitmap. Studio berechnet die Startpositionen, Farbstufen und die Bahn der Sternschnuppe beim Start des Effekts.
+- Der Herzschlag mit mehrfarbigem Einzelbild verwendet vorberechnete Helligkeitsstufen und einen wiederverwendbaren RGB-Puffer. Die Rundung der Farbwerte bleibt gleich.
 - Studio, API und MCP zeigen Bildrate, freien RAM, Viper und Parallel Mix. Die Freigaben der neun MCP-Werkzeuge bleiben bestehen.
 
 ## 0.1.2

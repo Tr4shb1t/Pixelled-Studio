@@ -2,6 +2,10 @@
 import binascii
 import gc
 from plhw import W,H
+try:
+    import framebuf
+except ImportError:
+    framebuf = None
 
 EFFECTS = ("pulse", "snow", "stars", "bounce", "fly")
 HEART = ("..RRR...RRR..", ".RRRRR.RRRRR.", "RRRRRRRRRRRRR",
@@ -163,6 +167,8 @@ def prepare(obj):
                 if c!=".":
                     mask[j*stride+i//8] |= 128 >> (i%8)
         image = mask, next(iter(pal.values()))
+    elif kind == "pulse":
+        image = pulse_data(rows,pal)
     elif kind == "snow":
         image = snow_data(tint,density)
     elif kind == "stars":
@@ -174,6 +180,37 @@ def prepare(obj):
 
 def shade(col,v):
     return (col[0]*v//255,col[1]*v//255,col[2]*v//255)
+
+
+def pulse_data(rows,pal):
+    # Each RGB channel is a GS8 index. Zero stays black, including holes.
+    # At most 1 + 3*32 entries per shade, even for a full 512-pixel frame.
+    channels = bytearray(1)
+    indices = {}
+    for symbol,col in pal.items():
+        i = len(channels)
+        indices[symbol] = bytes((i,i+1,i+2))
+        channels.extend(bytes(col))
+    src = raster(rows,indices)
+    pixels = bytearray(len(src))
+    def view(buf):
+        return framebuf.FrameBuffer(buf,len(buf),1,framebuf.GS8) if framebuf else buf
+    levels = {}
+    for v in BEAT:
+        if v not in levels:
+            levels[v] = view(bytearray(c*v//255 for c in channels))
+    return view(src),view(pixels),pixels,levels
+
+
+def pulse_frame(m,image,x,y,w,h,light):
+    src,dst,pixels,levels = image
+    lut = levels[light]
+    if framebuf:
+        dst.blit(src,0,0,-1,lut)
+    else:
+        for i in range(len(src)):
+            pixels[i] = lut[src[i]]
+    m.set_pixel_bitmap_rgb(x,y,w,h,pixels)
 
 
 def snow_data(col, count):
@@ -217,13 +254,12 @@ def star_frame(m, data, t):
     m.set_pixel_bitmap_rgb(0,0,W,H,pixels)
 
 
-def sprite(m,rows,pal,x,y,light=255):
+def sprite(m,rows,pal,x,y):
     for j,row in enumerate(rows):
         if 0<=y+j<H:
             for i,c in enumerate(row):
                 if c!="." and 0<=x+i<W:
-                    col=pal[c]
-                    m.set_pixel(x+i,y+j,col if light==255 else shade(col,light))
+                    m.set_pixel(x+i,y+j,pal[c])
 
 
 def reflect(v,span):
@@ -258,10 +294,10 @@ def render(m,s,t):
         return
     _,kind,col,count,dx,dy,rows,pal,x,y,image=s
     if kind=="pulse":
-        if image is None:
-            sprite(m,rows,pal,x,y,BEAT[t%16])
-        else:
+        if len(pal)==1:
             m.set_pixel_bitmap(x,y,len(rows[0]),len(rows),image[0],shade(image[1],BEAT[t%16]))
+        else:
+            pulse_frame(m,image,x,y,len(rows[0]),len(rows),BEAT[t%16])
     elif kind=="bounce" or kind=="fly":
         w,h=len(rows[0]),len(rows)
         if kind=="bounce":
