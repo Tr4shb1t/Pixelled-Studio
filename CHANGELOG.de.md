@@ -10,6 +10,7 @@
 - Schnee und Sternschnuppe verwenden pro Bild eine einzige RGB-Bitmap. Studio berechnet die Startpositionen, Farbstufen und die Bahn der Sternschnuppe beim Start des Effekts.
 - Der Herzschlag mit mehrfarbigem Einzelbild verwendet vorberechnete Helligkeitsstufen und einen wiederverwendbaren RGB-Puffer. Die Rundung der Farbwerte bleibt gleich. Fehlt zusammenhängender Speicher für ein Bild, zeichnet Studio das Motiv zeilenweise.
 - Studio, API und MCP zeigen Bildrate, freien RAM, Viper und Parallel Mix. Die Freigaben der neun MCP-Werkzeuge bleiben bestehen.
+- Der lokale Studio-Server sendet HTTP-Kopf und Inhalt bei Anfragen an das Panel und an MCP gemeinsam.
 
 ## 0.1.2
 

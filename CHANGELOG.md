@@ -10,6 +10,7 @@
 - Render snow and shooting stars with one RGB bitmap per frame. Precompute particle positions, color levels and the meteor path when starting the scene.
 - Speed up the heartbeat effect on multicolor frames using compact brightness tables and a reusable RGB buffer. Preserve the original color rounding. Fall back to drawing rows if the heap lacks a contiguous frame buffer.
 - Report measured FPS, free heap, Viper and parallel mixing in Studio, HTTP and MCP. Preserve existing permissions for all nine tools.
+- Send the HTTP headers and body together in the desktop client for MCP and panel requests.
 
 ## 0.1.2
 

@@ -57,6 +57,27 @@ def package(data):
     raise ValueError("Kein Pixelled-Paket gefunden")
 
 
+class PicoConnection(http.client.HTTPConnection):
+    """Send the small, in-memory HTTP request to the Pico in a single write."""
+    def request(self, method, url, body=None, headers=None):
+        if body is not None and not isinstance(body, (bytes, bytearray)):
+            raise TypeError("Expected a byte buffer")
+        # Keep http.client's validation and wire format. It would otherwise
+        # send the headers and body separately even for a short MCP call.
+        self._parts = []
+        try:
+            super().request(method, url, body, headers or {})
+            message = b"".join(self._parts)
+        finally:
+            self._parts = None
+        super().send(message)
+
+    def send(self, data):
+        if getattr(self, "_parts", None) is None:
+            return super().send(data)
+        self._parts.append(data)
+
+
 class Panel:
     def __init__(self, address, token, admin=None, port=80):
         self.address = str(ipaddress.IPv4Address(address))
@@ -69,7 +90,7 @@ class Panel:
         headers = {"Authorization":"Bearer " + self.token}
         if signature:
             headers["X-Signature"] = signature
-        conn = http.client.HTTPConnection(self.address, self.port, timeout=12)
+        conn = PicoConnection(self.address, self.port, timeout=12)
         try:
             conn.request("GET" if data is None else "POST", path, data, headers)
             r = conn.getresponse()
@@ -88,7 +109,7 @@ class Panel:
         body = {"jsonrpc":"2.0", "method":method, "params":params}
         if rid is not None:
             body["id"] = rid
-        conn = http.client.HTTPConnection(self.address,self.port,timeout=10)
+        conn = PicoConnection(self.address,self.port,timeout=10)
         try:
             conn.request("POST","/mcp",json.dumps(body).encode(),headers)
             res = conn.getresponse()
