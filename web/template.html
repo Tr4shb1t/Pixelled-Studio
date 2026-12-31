@@ -318,7 +318,7 @@ $('limitForm').onsubmit=e=>{
 @@LOGIN_JS@@
 @@MCP_JS@@
 @@ANIMATION_JS@@
-let sampleTimer,metricRevision=0;
+let sampleTimer,metricRevision=0,metricRead=null;
 function metrics(s){
  $('save').hidden=['layers','play','transition','playlist','schedule'].includes(s.mode);
  $('metrics').hidden=typeof s.frame_ms!=='number';
@@ -329,37 +329,54 @@ function metrics(s){
   $(id).textContent=on?'Aktiv':'Aus';$(id).classList.toggle('on',!!on)
  }
 }
-function refreshMetrics(s){
+// Keep the timeout active while decoding the body, even after headers arrive.
+async function fetchJSON(path,options,ms){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms);
+ try{
+  const r=await fetch(path,{...options,signal:ctrl.signal,cache:'no-store',redirect:'error'});
+  return [r,await r.json()]
+ }catch(e){
+  if(ctrl.signal.aborted)throw Error('Zeitüberschreitung. Bitte den Status prüfen.');
+  throw e
+ }finally{clearTimeout(timer)}
+}
+function scheduleSample(delay){
  clearTimeout(sampleTimer);
  const revision=++metricRevision;
- metrics(s);
- if(s.trial||demo||$('metrics').hidden)return;
- // Sample independently so a background read never disables drawing controls.
+ if(delay==null||demo||$('metrics').hidden||!$('trial').hidden)return;
  async function sample(){
   if(revision!==metricRevision||!connected||waiting)return;
-  if(!document.hidden&&!busy&&queuedLevel===null){
+  if(!document.hidden&&!busy&&!metricRead&&queuedLevel===null){
    const headers={'X-Studio':'1'};
-   if(!admin)headers.Authorization='Bearer '+token;
-   const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),4500);
+   if(admin)headers['X-Studio-Live']='1';
+   else headers.Authorization='Bearer '+token;
+   metricRead=fetchJSON('/api/status',{headers},3500);
    try{
-    const r=await fetch('/api/status',{headers,signal:ctrl.signal,cache:'no-store',redirect:'error'});
+    const [r,status]=await metricRead;
     if(!r.ok)throw Error();
-    const status=await r.json();
     if(revision===metricRevision&&!busy)metrics(status);
-   }catch(_){if(revision===metricRevision)$('rate').textContent='Keine Daten'}
-   finally{clearTimeout(timeout)}
+   }catch(_){
+    if(revision===metricRevision&&!busy)$('rate').textContent='Keine Daten'
+   }finally{metricRead=null}
   }
   if(revision===metricRevision&&$('liveStats').checked)sampleTimer=setTimeout(sample,3000)
  }
- if(s.frame_ms&&s.fps==null)sampleTimer=setTimeout(sample,Math.max(1600,s.frame_ms*2+450));
- else if($('liveStats').checked)sampleTimer=setTimeout(sample,3000)
+ sampleTimer=setTimeout(sample,delay)
 }
-$('liveStats').onchange=()=>request('/api/status');
+// Switching Live on or off must never take the foreground action lock.
+$('liveStats').onchange=()=>scheduleSample($('liveStats').checked?0:null);
+async function finishSample(){
+ // Give an in-flight read its bounded time to finish. Do not send two
+ // requests to the Pico at once or replay a write after a timeout.
+ if(metricRead)try{await metricRead}catch(_){}
+}
 function updateStatus(s){
- refreshMetrics(s);
+ metrics(s);
  connected=true;waiting=false;$('connect').textContent=admin?'Expertenmodus':'Abmelden';$('connect').classList.add('ok');
  radioStatus(s);mcpState(s);showLevel(s);motionUI.status(s);$('meta').textContent='Pixelled '+s.version+' · '+s.slot+' · '+s.mode;
  $('trial').hidden=!s.trial;$('count').textContent='Testlauf · '+s.seconds+' s verbleiben';
+ const first=s.frame_ms&&s.fps==null;
+ scheduleSample(first?Math.max(1600,s.frame_ms*2+450):$('liveStats').checked?3000:null);
  if(s.error)message(s.error,true);paint()
 }
 async function request(path,data,info=''){
@@ -370,8 +387,9 @@ async function request(path,data,info=''){
  for(let id of ['send','install','run','off','save','clear','base','confirm','reject'])$(id).disabled=true;if(!admin)h.Authorization='Bearer '+token;
  if(info)message('Übertragung läuft …');
  try{
- let r=await fetch(path,{method:data===undefined?'GET':'POST',headers:h,body:data,cache:'no-store',redirect:'error'});
- let s=await r.json();
+ await finishSample();
+ const timeout=path==='/admin/zip'?180000:path==='/api/status'?10000:30000;
+ const [r,s]=await fetchJSON(path,{method:data===undefined?'GET':'POST',headers:h,body:data},timeout);
  if(!admin&&r.status===401){
   token='';clearSession();throw Error(access==='pass'?'Passwort prüfen oder Sitzung erneut starten.':'Anzeigeschlüssel prüfen.');
  }

@@ -4,7 +4,8 @@ import argparse
 import hashlib
 import hmac
 import http.client
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Lock
 import io
 import ipaddress
 import json
@@ -90,13 +91,13 @@ class Panel:
         self.port = port
         self.token, self.admin = token, admin
 
-    def request(self, path, data=None, signature=None):
+    def request(self, path, data=None, signature=None, *, timeout=12):
         if signature is None and self.admin and path in ("/api/status","/api/scene","/api/brightness"):
-            return self.sign("/admin/"+path.rsplit("/",1)[1],data or b"")
+            return self.sign("/admin/"+path.rsplit("/",1)[1],data or b"",timeout=timeout)
         headers = {"Authorization":"Bearer " + self.token}
         if signature:
             headers["X-Signature"] = signature
-        conn = PicoConnection(self.address, self.port, timeout=12)
+        conn = PicoConnection(self.address, self.port, timeout=timeout)
         try:
             conn.request("GET" if data is None else "POST", path, data, headers)
             r = conn.getresponse()
@@ -132,13 +133,13 @@ class Panel:
         finally:
             conn.close()
 
-    def sign(self, path, data=b""):
+    def sign(self, path, data=b"", *, timeout=12):
         if not self.admin:
             raise PermissionError("Kein Admin-Schlüssel")
-        nonce = self.request("/api/challenge")["nonce"]
+        nonce = self.request("/api/challenge", timeout=timeout)["nonce"]
         msg = (nonce+"\n"+path+"\n").encode() + data
         sig = hmac.new(bytes.fromhex(self.admin), msg, hashlib.sha256).hexdigest()
-        return self.request(path, data, sig)
+        return self.request(path, data, sig, timeout=timeout)
 
     def upload(self, data):
         files = package(data)
@@ -153,7 +154,17 @@ class Panel:
         return {"restarting":True}
 
 
+class HTTPServer(ThreadingHTTPServer):
+    # Browsers may open an idle socket before sending a request on another.
+    # Accept both, but serialize complete Pico operations (one active nonce).
+    def __init__(self, *args, **kwargs):
+        self.panel_lock = Lock()
+        super().__init__(*args, **kwargs)
+
+
 class Handler(BaseHTTPRequestHandler):
+    timeout = 10
+
     def reply(self, body, status=200, typ="application/json"):
         self.send_response(status)
         self.send_header("Content-Type", typ)
@@ -184,29 +195,49 @@ class Handler(BaseHTTPRequestHandler):
         self.proxy(self.rfile.read(int(n)))
 
     def proxy(self, body):
-        panel = self.server.panel
+        live = body is None and self.headers.get("X-Studio-Live") == "1"
+        # Skip a background sample during a long operation (e.g. OTA).
+        if not self.server.panel_lock.acquire(timeout=0 if live else 5):
+            return self.reply(b'{"error":"Pico beschaeftigt"}', 503)
         try:
-            if self.path in ("/api/status","/api/scene","/api/brightness"):
-                result = panel.request(self.path,body)
-            elif self.path == "/admin/mcp" and body is not None:
-                result = mcp_local.apply(panel,PRIVATE,body)
-            elif self.path == "/local/mcp-key" and body is not None:
-                result = {"token":mcp_local.access(panel,PRIVATE)}
-            elif self.path == "/local/mcp-test" and body is not None:
-                result = mcp_local.test(panel,PRIVATE)
-            elif self.path == "/admin/zip":
-                result = panel.upload(body)
-            elif self.path in ("/admin/run","/admin/limit","/admin/save","/admin/clear","/admin/confirm","/admin/fallback","/admin/maintenance"):
-                result = panel.sign(self.path,body)
-                if self.path == "/admin/fallback":
-                    result = {"restarting":True}
-            else:
-                return self.send_error(404)
-            if "studio" in result:
-                result["mcp_url"] = "http://" + panel.address + "/mcp"
-            self.reply(json.dumps(result).encode())
+            result = self.forward(body, live)
         except Exception as e:
-            self.reply(json.dumps({"error":str(e)[:200]}).encode(), 400)
+            result, status = {"error":str(e)[:200]}, 400
+        else:
+            status = 200
+        finally:
+            self.server.panel_lock.release()
+        if result is None:
+            return self.send_error(404)
+        try:
+            self.reply(json.dumps(result).encode(), status)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # The tab was closed or the read was cancelled.
+
+    def forward(self, body, live):
+        panel = self.server.panel
+        if live:
+            # One deadline per leg of the signed status request.
+            result = panel.request("/api/status", timeout=1.5)
+        elif self.path in ("/api/status","/api/scene","/api/brightness"):
+            result = panel.request(self.path,body)
+        elif self.path == "/admin/mcp" and body is not None:
+            result = mcp_local.apply(panel,PRIVATE,body)
+        elif self.path == "/local/mcp-key" and body is not None:
+            result = {"token":mcp_local.access(panel,PRIVATE)}
+        elif self.path == "/local/mcp-test" and body is not None:
+            result = mcp_local.test(panel,PRIVATE)
+        elif self.path == "/admin/zip":
+            result = panel.upload(body)
+        elif self.path in ("/admin/run","/admin/limit","/admin/save","/admin/clear","/admin/confirm","/admin/fallback","/admin/maintenance"):
+            result = panel.sign(self.path,body)
+            if self.path == "/admin/fallback":
+                result = {"restarting":True}
+        else:
+            return None
+        if "studio" in result:
+            result["mcp_url"] = "http://" + panel.address + "/mcp"
+        return result
 
 
 def main():

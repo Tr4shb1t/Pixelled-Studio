@@ -11,6 +11,7 @@
 - Render snow and shooting stars with one RGB bitmap per frame. Precompute particle positions, color levels and the meteor path when starting the scene.
 - Speed up the heartbeat effect on multicolor frames using compact brightness tables and a reusable RGB buffer. Preserve the original color rounding. Fall back to drawing rows if the heap lacks a contiguous frame buffer.
 - Report measured FPS, free heap, Viper and parallel mixing in Studio, HTTP and MCP. Preserve existing permissions for all nine tools.
+- Run live status checks in the background with a 3.5-second timeout. The local expert server accepts new browser connections while keeping Pico commands in sequence.
 - Send HTTP headers and body together in the desktop client. For MCP only, wait 40 ms after connecting to reduce latency on the Pico W hotspot. External MCP clients control their own timing.
 - [19 additional MCP tools](MCP.md) for drawing, overlays, local time, supplied weather readings, RGB storage and scheduled playback. Updates leave new permissions off.
 

@@ -11,6 +11,7 @@
 - Schnee und Sternschnuppe verwenden pro Bild eine einzige RGB-Bitmap. Studio berechnet die Startpositionen, Farbstufen und die Bahn der Sternschnuppe beim Start des Effekts.
 - Der Herzschlag mit mehrfarbigem Einzelbild verwendet vorberechnete Helligkeitsstufen und einen wiederverwendbaren RGB-Puffer. Die Rundung der Farbwerte bleibt gleich. Fehlt zusammenhängender Speicher für ein Bild, zeichnet Studio das Motiv zeilenweise.
 - Studio, API und MCP zeigen Bildrate, freien RAM, Viper und Parallel Mix. Die Freigaben der neun MCP-Werkzeuge bleiben bestehen.
+- Live-Abfragen laufen im Hintergrund und enden nach spätestens 3,5 Sekunden. Im Expertenmodus nimmt der lokale Server weitere Browser-Verbindungen an und sendet Befehle nacheinander an den Pico.
 - Der lokale Studio-Server sendet HTTP-Kopf und Inhalt gemeinsam. Nur bei MCP wartet er nach dem Verbindungsaufbau 40 ms, um die Antwortzeit am Pico-W-Hotspot zu verkürzen. Externe MCP-Clients bestimmen ihren Sendezeitpunkt selbst.
 - [19 weitere MCP-Werkzeuge](MCP.de.md) für Zeichenbefehle, Ebenen, lokale Uhr, mitgelieferte Wetterdaten, RGB-Speicherplätze und zeitgesteuerte Wiedergabe. Neue Rechte bleiben beim Update aus.
 

@@ -71,6 +71,7 @@ async function rememberUser(){
 async function signOut(){
  const current=token;token='';clearSession();busy=true;
  try{
+  await finishSample();
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),2400);
   await fetch('/api/logout',{method:'POST',headers:{Authorization:'Bearer '+current},signal:ctrl.signal,redirect:'error'});
   clearTimeout(timer)
@@ -93,8 +94,8 @@ $('maintenance').onclick=async()=>{
  if(!cancel&&!confirm('Studio beim nächsten Start einmal pausieren? Für die Wartung den Pico dann per USB starten. Ein weiterer Neustart startet das Studio wieder.'))return;
  busy=true;
  try{
-  const r=await fetch('/admin/maintenance',{method:'POST',headers:{'X-Studio':'1'},body:cancel?'cancel':'',redirect:'error'});
-  const data=await r.json();
+  await finishSample();
+  const [r,data]=await fetchJSON('/admin/maintenance',{method:'POST',headers:{'X-Studio':'1'},body:cancel?'cancel':''},30000);
   if(!r.ok)throw Error(data.error||'Wartungsmodus fehlgeschlagen.');
   radioStatus(data);
   message(cancel?'USB-Wartung abgesagt.':'Nächster Start ohne Studio. Für Thonny den Pico über USB starten. Ein weiterer Neustart beendet die Wartung.');

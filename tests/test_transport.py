@@ -65,3 +65,38 @@ class TransportTests(TestCase):
             with self.assertRaises(ValueError):
                 conn.request("POST","/mcp",b"{}",{"X-Test":"a\r\nb"})
             connect.assert_not_called()
+
+
+class LocalServerTests(TestCase):
+    def test_idle_socket_and_live_during_write(self):
+        import socket
+        import threading
+        import studio
+
+        with studio.HTTPServer(("127.0.0.1", 0), studio.Handler) as server, \
+                patch.object(studio, "HOST", "127.0.0.1:"+str(server.server_port)):
+            server.panel = Mock()
+            server.panel.request.return_value = {"fps":60}
+            worker = threading.Thread(target=server.serve_forever, daemon=True)
+            worker.start()
+            idle = socket.create_connection(server.server_address)
+
+            def poll():
+                conn = http.client.HTTPConnection(*server.server_address, timeout=2)
+                try:
+                    conn.request("GET", "/api/status", headers={"X-Studio":"1","X-Studio-Live":"1"})
+                    response = conn.getresponse()
+                    response.read()
+                    return response.status
+                finally:
+                    conn.close()
+
+            try:
+                self.assertEqual(poll(), 200)
+                with server.panel_lock:
+                    self.assertEqual(poll(), 503)
+                server.panel.request.assert_called_once_with("/api/status", timeout=1.5)
+            finally:
+                idle.close()
+                server.shutdown()
+                worker.join(timeout=3)

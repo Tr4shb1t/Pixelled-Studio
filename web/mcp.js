@@ -58,9 +58,10 @@ async function mcpAction(kind){
  for(const id of controls)$(id).disabled=true;
  let changed=false;
  try{
-   const r=await fetch(path,{method:'POST',headers:{'X-Studio':'1','Content-Type':'application/json'},
-                            body:save?JSON.stringify(opts):'{}',cache:'no-store'});
-   const reply=await r.json();if(!r.ok)throw Error(reply.error||'MCP-Anfrage fehlgeschlagen');
+   await finishSample();
+   const [r,reply]=await fetchJSON(path,{method:'POST',headers:{'X-Studio':'1','Content-Type':'application/json'},
+                            body:save?JSON.stringify(opts):'{}'},60000);
+   if(!r.ok)throw Error(reply.error||'MCP-Anfrage fehlgeschlagen');
    if(save){
      mcpDirty=false;updateStatus(reply);changed=true;
      mcpNotice(reply.mcp.enabled?'Gespeichert. Prüfe die Verbindung und übernimm die Strata-Konfiguration.':'MCP ist deaktiviert.')

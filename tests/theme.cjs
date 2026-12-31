@@ -29,7 +29,7 @@ function start(saved, blocked=false, fetch=null){
   elements.source.value=html.match(/<textarea id="source"[^>]*>([\s\S]*?)<\/textarea>/)[1];
   const storage=new Map([['pixelled.studio.theme',saved]]);
   const context=vm.createContext({
-    window:{matchMedia:()=>media}, location:{protocol:fetch?'http:':'file:'},fetch,setInterval:noop, TextEncoder,clearInterval,clearTimeout,setTimeout,
+    window:{matchMedia:()=>media}, location:{protocol:fetch?'http:':'file:'},fetch,AbortController,setInterval:noop, TextEncoder,clearInterval,clearTimeout,setTimeout,
     document:{documentElement:root,getElementById:k=>elements[k],createElement:el,querySelectorAll:()=>[]},
     localStorage:{
       getItem(k){if(blocked)throw Error('disabled');return storage.get(k)},
