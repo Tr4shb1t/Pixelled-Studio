@@ -39,6 +39,7 @@ async function generate(c){
  const hot=c.netMode==='ap';
  if(hot)files['Privat/Hotspot.html']=hotspotCard(c);
  const ip=c.ip||'PICO-IP';
+ files['LICENSE-Studio.txt']=@@STUDIO_LICENSE@@;
  files['START.txt']=[ 'Pixelled Studio '+selected.studio+'   |   '+label()+'   |   '+extent(c)+'   |   GP'+c.pin,
  '',
  'Dieses ZIP ist privat. Es enthält WLAN-Zugang und geheime Schlüssel im Klartext.',
@@ -66,10 +67,11 @@ async function generate(c){
  '   Windows       py studio.py '+ip,
  '   http://127.0.0.1:8765/ öffnen. Mit Strg+C beenden. Nur vertrauenswürdigen Python-Code laden.',
  '   Im Expertenmodus ist voller Gerätezugriff einschließlich WLAN-Daten möglich.',
- '5. Qwen / Strata',
- hot?'   Den Strata-Rechner mit dem Hotspot verbinden und http://192.168.4.1/mcp als URL verwenden.':'   Die Adresse in Strata muss mit der aktuellen Pico-IP übereinstimmen.',
+ '5. MCP mit Strata oder Bionic',
+ hot?'   Den Rechner mit dem Hotspot verbinden und http://192.168.4.1/mcp als URL verwenden.':'   Die Adresse im MCP-Client muss mit der aktuellen Pico-IP übereinstimmen.',
  c.preserve?'   Vorhandene MCP-Freigaben bleiben auf dem Pico. Bisherige private/mcp-*.key nach Privat kopieren.':
  c.mcp?'   Privat/strata.json enthält einen geheimen Zugang. IP prüfen und den Eintrag lokal in Strata übernehmen.':'   Bei der Einrichtung war kein KI-Zugang aktiviert.',
+ '   Bionic als Webadresse einrichten. Als Zugriffstoken nur den MCP-Schlüssel einfügen, ohne Bearer und ohne zusätzlichen Authorization-Header.',
  '   Nur das Status-Werkzeug zum ersten Test verwenden. Live-Einstellungen im Expertenmodus prüfen.',
  '   Nach Änderungen im lokalen Studio die aktuellen mcp-*.key separat sichern. device.json ist eine Momentaufnahme.',
  '6. Gerätetest ohne Änderungen im Ordner Privat mit python3 test_pico.py '+ip,

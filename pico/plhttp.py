@@ -48,7 +48,8 @@ class Http:
             self.mcp = MCP(app)
         except (ImportError, MemoryError, ValueError):
             print("plmcp unavailable. Check module, MPY version and RAM. MCP disabled.")
-        self.busy = False
+        self.gate = asyncio.Lock()
+        self.admitted = 0
 
     def status(self):
         result = self.app.status()
@@ -168,42 +169,48 @@ class Http:
         return self.dispatch(method, path, headers, body)
 
     async def serve(self, r, w):
-        if self.busy:
-            w.write(b"HTTP/1.0 503 Busy\r\nConnection: close\r\n\r\n")
+        # MCP clients can issue GET and tools/list together. Keep only one
+        # active parser/response in RAM, with space for two waiting sockets.
+        if self.admitted >= 3:
+            w.write(b"HTTP/1.0 503 Busy\r\nRetry-After: 1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             await w.drain()
             return
-        self.busy = True
+        self.admitted += 1
         try:
-            gc.collect()
-            try:
-                status, result = await self.request(r)
-            except (ValueError, KeyError, TypeError, SyntaxError, UnicodeError) as e:
-                status, result = 400, {"error":str(e)[:150] or "Ungueltige Eingabe"}
-            except Exception as e:
-                status, result = 500, {"error":repr(e)[:150]}
-            header = "HTTP/1.0 %d %s\r\nConnection: close\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\n" % (status, "OK" if status == 200 else "Error")
-            if status == 405:
-                header += "Allow: POST\r\n"
-            if status == 401:
-                header += 'WWW-Authenticate: Bearer realm="Pixelled"\r\n'
-            if status == 202:
-                w.write(b"HTTP/1.0 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-            elif result is None:
-                w.write((header + "Content-Type: text/html; charset=utf-8\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n" % os.stat("studio.gz")[6]).encode())
-                with open("studio.gz", "rb") as f:
-                    while True:
-                        block = f.read(1024)
-                        if not block:
-                            break
-                        w.write(block)
-                        await w.drain()
-            else:
-                payload = json.dumps(result).encode()
-                w.write((header + "Content-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(payload)).encode())
-                w.write(payload)
-            await w.drain()
+            async with self.gate:
+                await self.respond(r, w)
         finally:
-            self.busy = False
+            self.admitted -= 1
+
+    async def respond(self, r, w):
+        gc.collect()
+        try:
+            status, result = await self.request(r)
+        except (ValueError, KeyError, TypeError, SyntaxError, UnicodeError) as e:
+            status, result = 400, {"error":str(e)[:150] or "Ungueltige Eingabe"}
+        except Exception as e:
+            status, result = 500, {"error":repr(e)[:150]}
+        header = "HTTP/1.0 %d %s\r\nConnection: close\r\nCache-Control: no-store\r\nX-Frame-Options: DENY\r\n" % (status, "OK" if status == 200 else "Error")
+        if status == 405:
+            header += "Allow: POST\r\n"
+        if status == 401:
+            header += 'WWW-Authenticate: Bearer realm="Pixelled"\r\n'
+        if status == 202:
+            w.write(b"HTTP/1.0 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        elif result is None:
+            w.write((header + "Content-Type: text/html; charset=utf-8\r\nContent-Encoding: gzip\r\nContent-Length: %d\r\n\r\n" % os.stat("studio.gz")[6]).encode())
+            with open("studio.gz", "rb") as f:
+                while True:
+                    block = f.read(1024)
+                    if not block:
+                        break
+                    w.write(block)
+                    await w.drain()
+        else:
+            payload = json.dumps(result).encode()
+            w.write((header + "Content-Type: application/json\r\nContent-Length: %d\r\n\r\n" % len(payload)).encode())
+            w.write(payload)
+        await w.drain()
 
     async def client(self, r, w):
         try:

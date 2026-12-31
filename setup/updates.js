@@ -101,6 +101,9 @@ $('usePair').onclick=()=>onlineAction(async()=>{
  const v=choices[num('pairs')];packageCheck(!!v);
  versionStatus('Lade Studio und Pixelled und prüfe beide Pakete …');
  const core=await retrieve(v,'studio'),lib=await retrieve(v,'pixelled');
+ if(v.studio===bundled.studio && core['Pico/studio/plhttp.mpy']!==assets['Pico/studio/plhttp.mpy']){
+   throw Error('Diese Studio-Version enthält ein anderes HTTP-Modul. Bitte die Offline-Version nutzen oder den aktuellen Assistenten herunterladen.');
+ }
  selectPackage(v,{...core,...lib});
  versionStatus('Beide Prüfsummen stimmen. Die Auswahl gilt bis zum Schließen dieser Seite.');
 });

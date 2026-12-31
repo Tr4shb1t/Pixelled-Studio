@@ -94,6 +94,7 @@ if args.catalog:
 logic="\n".join(read("setup/"+f+".js") for f in ("archive","wizard","hotspot","updates","package"))
 logic="/*\n"+read("vendor/qr-LICENSE.txt")+"\n*/\n"+read("vendor/qr.js")+"\n"+logic
 result=read("setup/index.html").replace("@@LOGIC@@",logic).replace("@@CSS@@",read("setup/style.css")).replace("@@ASSETS@@",json.dumps(assets,separators=(",",":")))
+result=result.replace("@@STUDIO_LICENSE@@",json.dumps(read("LICENSE")))
 result=result.replace("@@VERSIONS@@",json.dumps(versions,separators=(",",":")))
 assert result.count("</script>")==1
 args.out.write_text(result,encoding="utf-8")

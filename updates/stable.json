@@ -8,7 +8,7 @@
       "minimumSetup": "0.1.2",
       "board": "PICO_W",
       "micropython": "1.29.0",
-      "studioHash": "481d1fb1ca36cc11b633fcf234d7ca913ed693983857285d3f1d2e082c2955ff",
+      "studioHash": "74d72b21134405797294a6ac175f8d7f3f6853da70748e5ce13584ebb2c0d99f",
       "pixelledHash": "91d3b1e499fa8f54f0571547ac6885094f50873caca3f9ad23ad59be4b4d7874"
     }
   ]

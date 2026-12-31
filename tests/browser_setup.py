@@ -3,6 +3,10 @@ from pathlib import Path
 import zipfile,json,os,ast,hashlib,gzip,sys
 import tempfile,subprocess
 url=(Path(sys.argv[1]) if len(sys.argv)>1 else Path('Pixelled-Studio-Setup-0.1.2.html')).resolve(strict=True).as_uri()
+root=Path(__file__).resolve().parents[1]
+record=json.loads((root/'updates/stable.json').read_bytes())['releases'][0]
+import base64
+expected_http=base64.b64decode(json.loads((root/'updates'/(record['studioHash']+'.json')).read_bytes())['files']['Pico/studio/plhttp.mpy'])
 with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
  os.chdir(temp)
  Path('tmp').mkdir()
@@ -29,6 +33,8 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
   e.value.save_as('tmp/'+name+'.zip')
   z=zipfile.ZipFile('tmp/'+name+'.zip')
   assert z.testzip() is None
+  assert z.read('Pico/studio/plhttp.mpy')==expected_http
+  assert z.read('LICENSE-Studio.txt')==(root/'LICENSE').read_bytes()
   studio=json.loads(z.read('Privat/versions.json'))['studio']
   assert ('Pixelled Studio '+studio+' | http://').encode() in z.read('Pico/main.py')
   assert gzip.decompress(z.read('Pico/studio.gz'))==z.read('Privat/web/studio.html')

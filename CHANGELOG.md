@@ -1,0 +1,17 @@
+# Changelog
+
+**English** · [Deutsch](CHANGELOG.de.md) · [Home](README.md)
+
+## 0.1.2
+
+First public Studio release for Raspberry Pi Pico W, MicroPython 1.29.0 and Pixelled 1.1.0.
+
+- Package the editor, graphics library, device modules and expert tools in one offline HTML wizard. Choose a home network or a password-protected hotspot with QR codes.
+- Draw images, scroll text, play frames and effects, or write LED programs. Save the active scene for startup. The editor supports Tab, block indentation and undo.
+- Choose password, display key or disabled direct access. Reserve one boot for USB maintenance. Manage trusted Python, library trials and MCP permissions in expert mode.
+- Allow up to nine MCP tools. Queue concurrent requests so a client's event-stream probe can run alongside tool discovery. The Pico still processes only one request at a time.
+- Report the Studio version at boot, show Wi-Fi status and separate login timing from the status request. Password derivation can take several seconds on mobile devices.
+
+### Updating from 0.1.1-test.1
+
+Back up the board and private files. Import the original ZIP or matching configuration into **Update vorbereiten**. For an older installation use its original `private/board/plsettings.py` if needed. Keep the existing Pixelled 1.1.0 library selected on the board by leaving the optional base-library checkbox clear. Transfer `studio/`, `studio.gz` and finally `main.py` over USB. Retain the matching MCP key files locally. An older HTTPS trial switches to HTTP. Use a trusted network.

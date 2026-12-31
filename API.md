@@ -1,161 +1,106 @@
-# HTTP-API und lokale KI-Steuerung
+# HTTP API and MCP
 
-## Adresse
+**English** · [Deutsch](API.de.md) · [Setup](README.md)
 
-Im Heimnetz gilt die per DHCP vergebene IP-Adresse. Im Pico-Hotspot zuerst das Gerät mit dem Hotspot verbinden. In den Beispielen dann `http://192.168.4.1` als Basisadresse verwenden. Der MCP-Endpunkt ist `http://192.168.4.1/mcp`. Der WLAN-Schlüssel dient ausschließlich der Verbindung mit dem Hotspot. Die Zugänge zum Studio und zu MCP werden separat geprüft.
+Use the Pico's IPv4 address on the LAN or `http://192.168.4.1` on its hotspot. Port 80 carries plain HTTP. Use a trusted network without public forwarding. Keep the display, MCP and administrator keys separate. The hotspot password only joins Wi-Fi.
 
-## Anzeigen per HTTP
+## Send a scene
 
-Der Pico lauscht auf Port 80. Nur im vertrauten Heimnetz verwenden. HTTP ist unverschlüsselt. Bei gesperrtem Benutzerzugang sind die direkten Anzeigefunktionen deaktiviert. Im Passwortmodus verwendet das Web-UI ein vom Passwort abgeleitetes Token. Der Anzeigeschlüssel gilt weiter für die API. Jede Anfrage unter `/api/` benötigt `Authorization: Bearer <Anzeigeschlüssel>`. Die HTML-Oberfläche unter `/` ist frei abrufbar. Ein paralleler Zugriff kann HTTP 503 ergeben. Anfragen nacheinander senden. Bei HTTP 400 die Eingaben, bei 401 den Schlüssel prüfen.
-
-Beispiel für macOS und Linux im Projektverzeichnis nach dem Setup. Ersetze die IP durch die deines Pico.
+Run in the directory containing the extracted `Privat/` folder. This example reads the status, then replaces the current display with scrolling text. It leaves brightness unchanged.
 
 ```sh
-PICO=http://192.168.1.42
+PICO=http://192.168.4.1
 DISPLAY_KEY="$(cat Privat/display.key)"
 curl -H "Authorization: Bearer $DISPLAY_KEY" "$PICO/api/status"
 curl -H "Authorization: Bearer $DISPLAY_KEY" -H "Content-Type: application/json" \
-  --data '{"mode":"scroll","text":"HALLO PIXELLED!","color":"FF7025","font":"mini","ms":65,"brightness":12}' \
+  --data '{"mode":"scroll","text":"HELLO PIXELLED!","color":"FF7025","font":"mini","ms":65}' \
   "$PICO/api/scene"
+unset DISPLAY_KEY
 ```
 
-| Methode | Pfad | Wirkung |
+The root page is public. Display calls accept a display key or, in password mode, a password-derived token or active session. Locked mode disables direct display operations. Send JSON with Content-Length. The header limit is 2048 bytes and the body limit is 4096 bytes including the MCP envelope. One request runs and up to two wait. The eight-second timeout includes queueing. On overload respect HTTP 503 and Retry-After. Check input for 400 and credentials for 401.
+
+| Method | Path | Purpose |
 |---|---|---|
-| GET | `/api/status` | Studio- und Pixelled-Version, Slot, Testlauf, Restzeit, Modus, Helligkeit, Limit, Backend, freier Heap in Bytes und letzter Fehler. `wifi` enthält `mode` und je nach Modus `rssi` oder `clients`. Bei fehlenden Messwerten ist der Wert `null`. `maintenance` zeigt die vorgemerkte Pause an. |
-| POST | `/api/scene` | Anzeige ersetzen. Antwort enthält den aktuellen Status. |
-| POST | `/api/brightness` | `{"brightness":10}` ändert die globale Helligkeit ohne die aktuelle Anzeige neu zu starten. |
-| POST | `/api/session` | Im Passwortmodus mit dem aus dem Passwort abgeleiteten Bearer-Token aufrufen. Gibt ein zufälliges Sitzungstoken als `session` zurück. Höchstens vier Sitzungen pro Pico für maximal zwölf Stunden oder bis zum Neustart. |
-| POST | `/api/logout` | Widerruft das übermittelte Sitzungstoken. Sitzungen berechtigen weder zum Expertenzugriff noch zur Erzeugung weiterer Sitzungen. |
-| POST | `/api/start` | Aktuelle LED-Anzeige als Autostart speichern. Signierter Expertenzugriff für freies Python erforderlich. |
-| GET | `/api/challenge` | Einmalwert für Admin-Anfragen. Der nächste Abruf ersetzt den vorigen Wert. |
+| GET | `/api/status` | Versions, slot and trial state, mode, brightness, error, free heap in bytes, motion, USB maintenance and Wi-Fi. Radio readings can be null. |
+| POST | `/api/scene` | Replace the scene and return status. |
+| POST | `/api/brightness` | Send `{"brightness":10}` to adjust the global value without restarting the scene. |
+| POST | `/api/start` | Save an eligible LED scene for startup. Full Python requires signed expert access. |
+| POST | `/api/session` | Password mode only. Exchange the derived login token for a random session. Up to four sessions, valid for up to 12 hours or until reboot. |
+| POST | `/api/logout` | Revoke the supplied session. A session cannot create a new session or grant admin access. |
+| GET | `/api/challenge` | Requires the display key. A new challenge replaces the previous one. |
 
-Der Body von `/api/scene` ist JSON mit höchstens 4096 Bytes. Motive sind zunächst flüchtig. Ohne `brightness` bleibt die globale Helligkeit erhalten. Eine explizite Helligkeit ändert den globalen Wert und wird nach drei Sekunden ohne weitere Änderung gespeichert. Erlaubt sind ganze Zahlen von 0 bis `limit`. Der Modus `off` bewahrt den Reglerwert. Im Status steht `brightness` für den globalen Wert, `applied` für den ausgegebenen Masterwert einschließlich einer optionalen Begrenzung aus Python. `pending_save` zeigt eine noch ausstehende Speicherung an. Der Regler ist manuell. Es gibt keine automatische Strombegrenzung.
+`brightness` ranges from 0 to the configured `limit`. After three seconds without another change the Pico saves the new value. `pending_save` indicates a pending write. `applied` includes the optional Python frame cap. These values are raw levels, not percentages. No automatic power limiting is implemented.
 
-| Modus | Felder |
+| Scene mode | Parameters |
 |---|---|
-| `text` | `text` zentriert, muss auf die Matrix passen. `font` ist `classic` oder `mini`, `color` hat sechs Hex-Zeichen RRGGBB ohne #. |
-| `scroll` | Wie Text, bis 80 Zeichen nach Normalisierung. `ms` von 35 bis 500 pro Pixel, Standard 70. |
-| `pixels` | `rgb` enthält sechs Hex-Zeichen pro LED (3072 für 512 RGB-Pixel). Erste Zeile von links nach rechts, dann die nächste Zeile. Pixelled übernimmt die physische Verkabelung. |
-| `off` | Keine weiteren Felder nötig. |
+| `text` | Centered `text` must fit. Use `classic` or `mini` for `font` and six hex digits RRGGBB for `color`. |
+| `scroll` | Up to 80 characters after normalization. `ms` is 35–500 per pixel, default 70. |
+| `pixels` | `rgb` contains six hex digits per LED, in rows from top left. The library handles physical wiring. |
+| `led` | Use the [LED editor](README.md#first-animation) to generate validated drawing operations. |
+| `off` | Stops the scene and preserves the global setting. |
 
-Für Text sind A–Z, 0–9, Leerzeichen und `:!?<>-+./%=°ÄÖÜ` verfügbar. Kleinbuchstaben werden großgeschrieben, ß wird SS. Die Breite wird über `text_width(text, font=font)` berechnet.
+Supported text includes A–Z, 0–9, spaces and `:!?<>-+./%=°ÄÖÜ`. Lowercase is converted to uppercase and ß to SS.
 
-## Bewegung über HTTP
+## Animations
 
-Alle Beispiele sind JSON für `POST /api/scene`. Wie bei Pixelbildern reicht der Anzeigeschlüssel. `GET /api/status` liefert `animations: true` für die neue Version und in `motion` entweder `null` oder die Felder `ms`, `paused`, `frames` und `effect`. Bei Einzelbildern ist `effect` null, bei Effekten `frames`. Die normale Helligkeit und das manuelle Limit bleiben unverändert.
-
-### Bildfolge
+Send each JSON example to `POST /api/scene`. Use 2–24 centered frames. Each frame must fit the configured matrix and have equal-width rows. A dot means black. Map up to 32 individual printable ASCII symbols, excluding dots and spaces, to RGB colors. Frame duration is 50–2000 ms, default 120. Looping defaults to true.
 
 ```json
 {"mode":"animation","palette":{"R":"ff3045","W":"fff1cb"},"frames":[[".R.","WWW"],["R..","WWW"],[".R.","WWW"],["..R","WWW"]],"ms":160,"loop":true}
 ```
 
-Jedes Bild wird zentriert. Die Zeilen innerhalb eines Bildes müssen gleich breit sein. Ein Punkt ist schwarz. Die Palette ordnet bis zu 32 einzelnen druckbaren ASCII-Zeichen außer Leerzeichen und Punkt je eine Farbe als RRGGBB zu. 2 bis 24 Bilder mit maximal 32 × 16 Pixeln. `ms` ist die Dauer pro Bild von 50 bis 2000, Standard 120. `loop` ist standardmäßig aktiv.
-
-Das Web-Studio nutzt alternativ `packed` anstelle von `frames`. Hier steht in jedem String eine volle Matrix in Zeilenreihenfolge. Eine positive Dezimalzahl direkt vor einem Zeichen wiederholt es so oft, ohne Zahl genau einmal. Ziffern sind in dieser Variante als Palettensymbole gesperrt. Beispiel für zwei Bilder mit einem Pixel links oben und dann rechts unten.
+For HTTP only, `packed` replaces `frames` with run-length encoded full frames. A positive integer repeats the next symbol. Digits cannot be palette keys. For 512 LEDs the following example moves one pixel between opposite corners.
 
 ```json
 {"mode":"animation","packed":["R511.","511.R"],"palette":{"R":"FF6633"},"ms":300}
-```
-
-### Effekte
-
-```json
-{"mode":"effect","effect":"snow","color":"C0E8FF","ms":100,"density":28}
 ```
 
 ```json
 {"mode":"effect","effect":"bounce","rows":[".G.","GGG","G.G"],"palette":{"G":"30EE84"},"dx":1,"dy":1,"x":2,"y":3,"ms":120}
 ```
 
-- `snow` und `stars` unterstützen `density` von 1 bis 64, Standard 24. `color` bezeichnet Flocken oder Sterne.
-- `pulse`, `fly` und `bounce` verwenden eine Vorgabe mit `color` oder ein eigenes Motiv aus `rows` und `palette`. `x` und `y` geben die Startposition der linken oberen Ecke an. Das Motiv muss dort vollständig auf die Matrix passen. Standard ist die Mitte.
-- `dx` und `dy` sind ganze Zahlen von −3 bis 3 Pixeln je Schritt bei `fly` und `bounce`. Mindestens eine Achse muss Bewegung ermöglichen. Positive Werte gehen nach rechts und unten.
-- `{"mode":"stop"}` pausiert, `{"mode":"resume"}` setzt fort und `{"mode":"speed","ms":80}` ändert die Schrittzeit, auch im pausierten Zustand. `off` beendet die Anzeige.
-- Für HTTP und MCP sind höchstens 4096 Bytes im gesamten JSON-Body erlaubt. Bei MCP zählt der Protokollrahmen mit. Die Vorschau im Studio zeigt das kompakte HTTP-Format. Animationen laufen lokal weiter. Ein Start nach Stromausfall erfordert das Speichern als Startbild im Admin-Studio.
+- `snow` and `stars` accept `density` from 1 to 64, default 24, and `color`.
+- `pulse`, `fly` and `bounce` accept a default sprite with `color` or a custom one with `rows` and `palette`. The top-left position `x,y` must keep the sprite on screen. The default is centered.
+- For `fly` and `bounce`, `dx,dy` are integer steps from −3 to 3. At least one axis must allow movement. Positive means right or down.
+- Send `{"mode":"stop"}`, `{"mode":"resume"}` or `{"mode":"speed","ms":80}` to control playback. Check `motion` in the status response. Scenes run locally until replaced. Save a startup scene to persist it.
 
+## Direct MCP
 
-## MCP auf dem Pico W
+[Configure Bionic or Strata](README.md#ai-clients). Connect a native client to `http://PICO-IP/mcp` over Streamable HTTP. Use `Authorization: Bearer <MCP key>` and `Content-Type: application/json`. The wizard or local expert client generates a separate key when enabled. The computer keeps `Privat/mcp-<ID>.key`. The Pico stores the digest and permissions in `pl.mcp`. Disabling preserves the key. Rotating invalidates it. Each call checks current permissions.
 
-[Einrichtung und erster Aufruf mit Strata](README.md#strata-direkt-verbinden). Der Pico bietet unter `http://PICO-IP/mcp` einen kleinen zustandslosen MCP-Server für lokale Clients. Er startet deaktiviert. Ein separates Token aus 32 zufälligen Bytes wird beim ersten Aktivieren im lokalen Studio erzeugt. Unter `private/mcp-<ID>.key` liegt die Hexdarstellung. Dem Pico übermittelt der Admin-Client zur Einrichtung nur deren SHA-256-Prüfwert. Der Pico speichert ihn zusammen mit Freigaben und Aktivierungszustand in `pl.mcp`. Eine Änderung der Freigaben wirkt bei jedem Aufruf, auch mit einer zwischengespeicherten Werkzeugliste. Deaktivieren erhält den Schlüssel. Erneuern macht den alten Schlüssel ungültig.
+The Pico supports JSON responses to POST, with HTTP 202 for accepted notifications. It has no persistent event stream. Authenticated GET and DELETE return 405. A client may send GET and tools/list together. HTTP 403 can indicate a browser Origin header, 404 a disabled endpoint and 401 an invalid key. During library trials only status is available. The [server implementation](pico/plmcp.py) lists the protocol versions and schemas.
 
-- Transport über Streamable HTTP mit einer JSON-Antwort pro Anfrage. Getestet mit `2025-11-25` über das Python-SDK 1.29.0 und `2026-07-28` über `@modelcontextprotocol/client` 2.2.0. Bei der neueren Protokollversion enthält `tools/list` zusätzlich `ttlMs: 0` und `cacheScope: "private"`. So darf der Client die Freigaben bei Bedarf erneut abfragen. [ListToolsResult](https://modelcontextprotocol.io/specification/2026-07-28/schema#listtoolsresult) Nur POST mit Content-Length, höchstens 4096 Bytes im Body, 2048 Bytes für den Kopf. Kein dauerhafter Event-Stream. GET und DELETE liefern bei gültiger Anmeldung 405. Anfragen mit Origin werden abgewiesen. Nur für lokale native Clients.
-- Header `Authorization: Bearer <MCP-Schlüssel>` und `Content-Type: application/json`. Der Schlüssel wird bei Aufrufen im Klartext per HTTP übertragen. Nur in einem vertrauenswürdigen, isolierten Netz einsetzen. Ohne Freigabe HTTP 404, bei falschem Schlüssel 401. Während eines Bibliothekstests bleiben schreibende MCP-Werkzeuge gesperrt.
-- Der lokale Admin-Client akzeptiert unter `POST /admin/mcp` beispielsweise `{"enabled":true,"tools":["panel_status"],"rotate":false}`. Er signiert die Einstellungen für den Pico. Die lokalen Endpunkte `POST /local/mcp-test` und `POST /local/mcp-key` prüfen die Verbindung oder lesen den passenden geheimen Schlüssel. Die normale Statusantwort enthält unter `mcp` nur Aktivierung, Werkzeugnamen, Schlüssel-ID und Fehlerflag.
-
-| Werkzeug | Argumente |
+| Tool | Example arguments |
 |---|---|
-| `panel_status` | `{}` gibt Slot, Modus, Versionen, RAM in Bytes, Helligkeit und manuelles Limit zurück. |
-| `panel_text` | `{"text":"HALLO","scroll":true,"color":"40E9BB","font":"mini","ms":70}` erfordert nur text. |
-| `panel_art` | `{"rows":[".R.R.","RRRRR",".RRR.","..R.."],"palette":{"R":"FF5420"}}` zentriert ein Bild bis zur eingerichteten Matrixgröße. Ein Punkt bleibt schwarz. Maximal 32 Paletteneinträge. |
-| `panel_brightness` | `{"brightness":7}` speichert den globalen Wert wie der Helligkeitsregler. Das manuelle Maximum gilt. |
-| `panel_off` | `{}` stoppt die Szene. Die WLAN-Verbindung bleibt aktiv. |
-| `panel_animation` | Wie Bildfolge über HTTP ohne `mode`, mit `frames` und `palette`. Das kompakte Format `packed` ist nur über HTTP verfügbar. |
-| `panel_effect` | Wie Effekte über HTTP ohne `mode`, etwa `{"effect":"pulse","color":"FF2550","ms":90}`. |
-| `panel_stop` | `{}` pausiert. `{"resume":true}` setzt fort. |
-| `panel_speed` | `{"ms":140}` ändert die Schrittzeit. |
+| `panel_status` | `{}` returns versions, slot, mode, free memory in bytes and brightness settings. |
+| `panel_text` | `{"text":"HELLO","scroll":true,"color":"40E9BB","font":"mini","ms":70}` |
+| `panel_art` | `{"rows":[".R.R.","RRRRR",".RRR.","..R.."],"palette":{"R":"FF5420"}}` |
+| `panel_brightness` | `{"brightness":7}` changes the global setting within the manual limit. |
+| `panel_off` | `{}` turns off the LEDs and leaves Wi-Fi on. |
+| `panel_animation` | Use the frame example without `mode`. Use `frames`, not `packed`. |
+| `panel_effect` | `{"effect":"pulse","color":"FF2550","ms":90}` |
+| `panel_stop` | `{}` pauses. `{"resume":true}` resumes. |
+| `panel_speed` | `{"ms":140}` |
 
-Text, Bilder und Animationen nehmen keine zusätzliche Helligkeitsangabe an. Python, Autostart, Helligkeitslimit, Bibliothekswechsel und Schlüsselverwaltung sind über MCP ausgeschlossen.
+Use the separate brightness tool. Tools cannot execute Python, change the maximum, save startup content, update libraries or manage credentials.
 
-## Optionale ältere Desktop-Brücke für stdio
+The optional [legacy stdio adapter](pixelled_mcp.py) uses the display API with its own tools. The Pico's MCP allowlist does not apply to that route. For a local client install `mcp==1.29.0` in a virtual environment and start the script with `PIXELLED_IP` and `PIXELLED_TOKEN` set to the board address and display key. Prefer the direct endpoint for per-tool permissions.
 
-Diese Alternative nutzt den Anzeigeschlüssel und die normale HTTP-API. Die MCP-Freigaben des Pico gelten für diesen Weg nicht. Für die direkte Strata-Anbindung diesen Abschnitt überspringen.
+## Signed administration
 
-Der Server läuft über Standard-Ein- und -Ausgabe auf einem Computer mit Netzwerkzugang zum Pico. Der Client startet ihn bei Bedarf. Der lokale Studio-Webserver muss dafür nicht laufen. Eine Cloud-Unterhaltung erhält dadurch allein keinen Zugriff auf dein Heimnetz.
+Start the [local client](README.md#expert-mode) only when needed. It checks Host, Origin and the custom header for changes. The local-only endpoints `/local/mcp-test` and `/local/mcp-key` check connectivity and retrieve the private key respectively. Local `/admin/zip` accepts library archives up to 4,000,000 bytes. It does not send an entire ZIP to the Pico.
 
-Unter macOS oder Linux in einem Terminal im Projektordner eine eigene Python-Umgebung einrichten. Getestet mit Python 3.12 und dem MCP-Paket 1.29.0.
+See [Panel.sign and Panel.upload](studio.py). Each POST needs a fresh challenge. The client decodes the admin key from hex and signs the nonce, LF, request path, LF and exact body bytes with HMAC-SHA256. It sends the hex digest as `X-Signature` alongside display authorization. Challenges expire after 30 seconds. Keep admin credentials private. Signing does not encrypt data.
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install 'mcp==1.29.0'
-export PIXELLED_IP=192.168.1.42
-export PIXELLED_TOKEN="$(cat Privat/display.key)"
-pwd
-```
-
-Bei einem lokalen Client mit [Codex-MCP-Konfiguration](https://developers.openai.com/codex/mcp/) kannst du folgenden Abschnitt in der persönlichen `~/.codex/config.toml` ergänzen. Passe beide absoluten Pfade an die Ausgabe von `pwd` an. Starte den Client aus der Shell, in der die Variablen gesetzt sind. Unter Windows liegt der Interpreter normalerweise unter `.venv/Scripts/python.exe`.
-
-```toml
-[mcp_servers.pixelled]
-command = "/absoluter/Pfad/Pixelled-Studio/.venv/bin/python"
-args = ["/absoluter/Pfad/Pixelled-Studio/pixelled_mcp.py"]
-env_vars = ["PIXELLED_IP", "PIXELLED_TOKEN"]
-```
-
-In anderen MCP-Clients einen lokalen stdio-Server mit demselben Befehl, Argument und den beiden Umgebungsvariablen einrichten. Dem Server genügen die IP und der **Anzeigeschlüssel**. Für eine stärkere Trennung kannst du auf einem anderen Rechner nur `pixelled_mcp.py`, `studio.py`, `mcp_local.py` und die MCP-Abhängigkeit installieren. Dort werden weder der Admin-Schlüssel noch die WLAN-Zugangsdaten benötigt.
-
-| Werkzeug | Beispielauftrag |
+| POST path on the Pico | Body or action |
 |---|---|
-| `panel_status` | „Prüfe, welche Pixelled-Version und welcher Modus auf dem Panel laufen.“ |
-| `panel_text` | „Lass WERKSTATT OFFEN in Mintgrün mit Mini-Schrift durchlaufen.“ |
-| `panel_art` | „Zeichne ein orangefarbenes Herz auf schwarzem Grund.“ |
-| `panel_brightness` | „Stelle die Helligkeit auf 10 und lasse die Animation weiterlaufen.“ |
-| `panel_off` | „Schalte die LEDs aus.“ |
-
-`panel_art` erwartet gleich lange Zeichenzeilen und eine Farbtabelle. Kleinere Motive werden zentriert, ein Punkt bleibt schwarz. Beispiel für die Argumente des Werkzeugs.
-
-```json
-{"rows":[".R.R.","RRRRR",".RRR.","..R.."],"palette":{"R":"FF5420"},"brightness":10}
-```
-
-## Admin-Zugriff über den lokalen Client
-
-Der Rechner unter `http://127.0.0.1:8765/` sendet Admin-Aufrufe nur über den lokalen Python-Client. Der Client prüft Host, Origin und einen benutzerdefinierten Header bei Änderungen. Lass den lokalen Server nur laufen, solange du ihn brauchst. Andere lokale Prozesse mit Zugriff auf das Benutzerkonto sind keine getrennte Sicherheitszone.
-
-Die Referenzimplementierung steht in `studio.py` in `Panel.sign` und `Panel.upload`. Pro POST wird mit dem Anzeigeschlüssel eine neue Challenge geholt. Der Header `X-Signature` enthält den hexadezimalen HMAC-SHA256 über die UTF-8-Bytes von Nonce, LF, Pfad, LF und die unveränderten Body-Bytes. Der Admin-Schlüssel wird vor Verwendung aus Hex dekodiert. Abgelaufene oder falsche Signaturen ergeben HTTP 403. Bei einer unterbrochenen Übertragung das ZIP erneut auswählen.
-
-| POST auf dem Pico | Inhalt |
-|---|---|
-| `/admin/maintenance` | Leerer Body pausiert Studio beim nächsten Start einmalig. `cancel` hebt die Vormerkung auf. Kein sofortiger Neustart. |
-| `/admin/mcp` | Aktivierung, Werkzeugliste und optional neuer SHA-256-Prüfwert als `digest` |
-| `/admin/limit` | `{"limit":32}` setzt und speichert das manuelle Maximum von 1 bis 255. Die bisherige Helligkeit wird nur abgesenkt, falls nötig. |
-| `/admin/status`, `/admin/scene`, `/admin/brightness` | Signierte Aufrufe des lokalen Expertenmodus, unabhängig von der Benutzeranmeldung |
-| `/admin/run` | UTF-8-Quelltext mit `draw(m, frame, state)`, maximal 4096 Bytes |
-| `/admin/save`, `/admin/clear` | Aktive Anzeige als Autostart speichern oder gespeicherten Start entfernen |
-| `/admin/begin` | JSON-Manifest mit Dateinamen und je einem Paar aus Länge und SHA-256 |
-| `/admin/chunk/<name>/<offset>` | Bis 3072 Bytes eines erlaubten Moduls |
-| `/admin/launch` | Dateien prüfen und einmaligen Teststart vormerken |
-| `/admin/confirm` | Laufenden Test bestätigen |
-| `/admin/fallback` | Laufenden Test verwerfen, sonst auf die USB-Grundversion wechseln |
-
-Die Route `/admin/zip` existiert nur im lokalen Studio. Es akzeptiert maximal 4 MB große ZIPs. Auf dem Pico wird kein ZIP entpackt.
+| `/admin/maintenance` | Empty body schedules one paused boot. Send `cancel` to revoke. |
+| `/admin/mcp` | Enable or disable, select tools and optionally supply a replacement key digest. |
+| `/admin/limit` | `{"limit":32}` sets the manual cap from 1 to 255. |
+| `/admin/status`, `/admin/scene`, `/admin/brightness` | Expert operations independent of ordinary user login. |
+| `/admin/run` | Trusted UTF-8 Python implementing `draw(m, frame, state)`, up to 4096 bytes. |
+| `/admin/save`, `/admin/clear` | Save or remove startup content. |
+| `/admin/begin` | Library manifest of module names, lengths and SHA-256 digests. |
+| `/admin/chunk/<name>/<offset>` | Up to 3072 bytes for an allowed module. |
+| `/admin/launch`, `/admin/confirm`, `/admin/fallback` | Start trial, accept trial or reject it. Outside a trial fallback selects the base library. |

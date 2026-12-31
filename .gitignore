@@ -21,3 +21,11 @@ Hotspot.html
 /web/studio.html
 /pico/studio.gz
 *.bundle
+# Personal exports and local credentials
+.env
+.env.*
+*.pem
+*.p12
+*.crt
+*.pfx
+*.log
