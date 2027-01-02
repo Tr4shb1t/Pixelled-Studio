@@ -1,8 +1,8 @@
-# Pixelled Studio 0.2.0
+# Pixelled Studio 0.2.1
 
 **English** · [Deutsch](README.de.md)
 
-[**Download the setup wizard**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html) · [API and MCP](API.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Tr4shb1t on GitHub](https://github.com/Tr4shb1t)
+[**Download the setup wizard**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.1/Pixelled-Studio-Setup-0.2.1.html) · [API and MCP](API.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Tr4shb1t on GitHub](https://github.com/Tr4shb1t)
 
 **Draw pixel art, scroll text and run animations on a Raspberry Pi Pico W over Wi-Fi.** The Pico serves the editor and runs the display. Once a scene is running, you can close the browser. Save it as the startup scene to bring it back after a power cycle.
 
@@ -12,9 +12,18 @@
 
 [Quick start](#quick-start) · [Hotspot](#pico-hotspot) · [First animation](#first-animation) · [Expert mode](#expert-mode) · [AI clients](#ai-clients) · [Updates](#updates) · [Troubleshooting](#troubleshooting)
 
+## What's new in 0.2.1
+
+- **Diagnose** shows recent requests, Wi-Fi events and the display mode at the lowest free RAM reading. Select **Aktualisieren** and **JSON speichern** before restarting. Live status does not fetch additional diagnostic reports.
+- **Pico neu starten** in expert mode keeps the current library slot. Studio reconnects automatically if the IP stays the same.
+- **RGB output** with Pixelled 1.2.0 defaults to gamma 1.8 and 110% saturation. Previews, saved scenes and snapshots retain their original values. For linear output, add `COLOR_PROFILE = False` to `plsettings.py` on the board and restart. RGBW and Pixelled 1.1.0 stay linear.
+- **Wi-Fi** station mode requests `PM_NONE` to reduce latency. This can increase power consumption. Hotspot settings stay unchanged.
+
+[Long-run test results](RELEASE.md) · [Diagnostics and macOS checks](docs/diagnostics-test.md#english)
+
 ## Quick start
 
-Download **Pixelled-Studio-Setup-0.2.0.html** from the release. That single file includes the editor, Pico modules, [Pixelled 1.2.0](https://github.com/Tr4shb1t/Pixelled/releases/tag/v1.2.0) and local Python tools. It runs offline. The Pico needs [MicroPython 1.29.0 for Pico W](https://micropython.org/download/RPI_PICO_W/) installed separately.
+Download **Pixelled-Studio-Setup-0.2.1.html** from the release. That single file includes the editor, Pico modules, [Pixelled 1.2.0](https://github.com/Tr4shb1t/Pixelled/releases/tag/v1.2.0) and local Python tools. It runs offline. The Pico needs [MicroPython 1.29.0 for Pico W](https://micropython.org/download/RPI_PICO_W/) installed separately.
 
 | What you need | Supported configuration |
 |---|---|
@@ -78,7 +87,7 @@ The normal UI supports a shared password, a display key or disabled direct acces
 
 ## AI clients
 
-Enable MCP during setup or in local expert mode. Start with **Status lesen** in the wizard or **Status abfragen** in expert mode. **Alle aktivieren** selects all [28 tools](MCP.md). Save only the permissions you intend to give. Clients connect directly to the Pico, even when the expert server is stopped.
+Enable MCP during setup or in local expert mode. Start with **Status lesen** in the wizard or **Status abfragen** in expert mode. **Alle aktivieren** selects all [29 tools](MCP.md). Save only the permissions you intend to give. Clients connect directly to the Pico, even when the expert server is stopped.
 
 | Client | Configuration |
 |---|---|
@@ -106,9 +115,11 @@ If a live read times out, Studio shows **Keine Daten** after 3.5 seconds and tri
 
 ## Updates
 
-Use the new [0.2.0 setup wizard](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html). Older wizards only list compatible packages. To verify the HTML on macOS, optionally download `SHA256SUMS` from the same release into the same directory and run `shasum -a 256 -c SHA256SUMS`.
+Use the new [0.2.1 setup wizard](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.1/Pixelled-Studio-Setup-0.2.1.html). Older wizards only list compatible packages. To verify the HTML on macOS, optionally download `SHA256SUMS` from the same release into the same directory and run `shasum -a 256 -c SHA256SUMS`.
 
-**Moving from Studio 0.1.2.** Back up the board and private folder. Leave the base library checkbox clear. Transfer Studio over USB and verify that 0.2.0 starts with your existing library. Copy any current `mcp-*.key` files from the backup to the new `Privat` directory. Run expert mode from there, open **Bibliothek** and try the included `Pixelled-1.2.0-Pico-W.zip`. Confirm within 120 seconds after checking the display. This preserves the previous base slot.
+**Moving from Studio 0.2.0.** Back up the board and your `Privat` folder. Choose **Update vorbereiten** and import the matching `Privat/device.json` or personal ZIP. Keep Pixelled 1.2.0 installed. In USB maintenance mode, copy `studio/`, then `studio.gz`, then `main.py`. Restart the Pico and run expert mode from the new `Privat` folder. Existing MCP permissions stay in place. To enable `panel_diagnostics`, grant **Diagnose lesen** under **MCP**.
+
+**Moving from Studio 0.1.2.** Back up the board and private folder. Leave the base library checkbox clear. Transfer Studio over USB and verify that 0.2.1 starts with your existing library. Copy any current `mcp-*.key` files from the backup to the new `Privat` directory. Run expert mode from there, open **Bibliothek** and try the included `Pixelled-1.2.0-Pico-W.zip`. Confirm within 120 seconds after checking the display. This preserves the previous base slot.
 
 | Task | Procedure |
 |---|---|
@@ -133,6 +144,6 @@ Use the new [0.2.0 setup wizard](https://github.com/Tr4shb1t/Pixelled-Studio/rel
 
 ## Project and AI assistance
 
-[Tr4shb1t](https://github.com/Tr4shb1t) develops Pixelled Studio separately from the Pixelled graphics library. ChatGPT by OpenAI assisted with design, code, tests and documentation. Hardware checks for 0.2.0 used a Pico W with two 32 × 8 RGB panels. The earlier Bionic check covered tool discovery and status. See [build and tests](docs/build.md) and [third-party notices](docs/licenses.md).
+[Tr4shb1t](https://github.com/Tr4shb1t) develops Pixelled Studio separately from the Pixelled graphics library. ChatGPT by OpenAI assisted with design, code, tests and documentation. Hardware checks for 0.2.1 RC5 used a Pico W and two 32 × 8 panels in RGB mode. The earlier Bionic check covered tool discovery and status. See [build and tests](docs/build.md) and [third-party notices](docs/licenses.md).
 
 Report issues [on GitHub](https://github.com/Tr4shb1t/Pixelled-Studio/issues) with board, versions and steps to reproduce. Remove passwords, tokens and identifying network details. Never attach a generated installation ZIP.

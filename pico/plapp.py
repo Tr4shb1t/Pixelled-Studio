@@ -1,4 +1,5 @@
 import gc
+from pldiag import Diagnostics
 import json
 from pldisplay import Display, Brightness, matrix
 from plstore import remove, atomic
@@ -6,12 +7,15 @@ from plstore import remove, atomic
 
 class App:
     def __init__(self, px, slots, pin, limit, arm):
+        self.diag = Diagnostics()
+        self.build = None
         self.radio = None
         self.maintenance = False
         self.px = px
         self.slots = slots
         self.light = Brightness(limit)
         self.display = Display(matrix(px, pin, self.light), self.light, arm)
+        self.diag.display = self.display
         self.left = 120 if slots.pending else 0
         if slots.pending:
             self.display.scene({"mode":"text", "text":"TEST" if self.display.m.width>=16 else "OK", "font":"mini"})
@@ -21,13 +25,18 @@ class App:
             except Exception as e:
                 self.display.fail(e)
 
+    def can_restart(self):
+        s = self.slots
+        return not (s.pending or s.reboot or s.manifest is not None or self.maintenance)
+
     def status(self):
         d = self.display
         p = self.light
-        return {"maintenance":self.maintenance, "wifi":self.radio() if self.radio else None, "studio":"0.2.0", "version":self.px.__version__, "slot":self.slots.slot,
+        return {"uptime_s":self.diag.seconds, "maintenance":self.maintenance, "wifi":self.radio() if self.radio else None, "studio":"0.2.1", "build":self.build, "version":self.px.__version__, "slot":self.slots.slot,
                 "trial":self.slots.pending, "seconds":self.left, "mode":d.mode,
                 "limit":p.limit, "brightness":p.level, "applied":p.applied,
-                "pending_save":p.dirty is not None,
+                "color_profile":d.m.color_profile,
+                "pending_save":p.dirty is not None, "can_restart":self.can_restart(),
                 "error":d.error or p.warning,
                 "fps":d.fps, "frame_ms":d.delay,
                 "viper":bool(getattr(self.px,"VIPER",False)),
@@ -47,6 +56,14 @@ class App:
             s.fallback()
         elif s.pending:
             raise ValueError("Zuerst Testlauf bestaetigen")
+        elif path == "/admin/restart":
+            if body or not self.can_restart():
+                raise ValueError("Neustart gesperrt. USB-Wartung und Bibliotheksupdate pruefen.")
+            if self.light.dirty is not None:
+                self.light.persist()
+            # main.py writes pl.expected after the HTTP reply. Do not select
+            # another slot, replace pl.start or create a trial ticket.
+            s.reboot = True
         elif path == "/admin/maintenance":
             if body == b"cancel":
                 remove("pl.usb")

@@ -42,16 +42,32 @@ def ready(wlan, hotspot):
     return wlan.isconnected()
 
 
+def pm_none(wlan, apply=False):
+    # CYW43 may normalize the timing fields above the low mode nibble.
+    try:
+        off = network.WLAN.PM_NONE
+        if apply:
+            wlan.config(pm=off)
+        actual = wlan.config("pm")
+        if type(actual) is int:
+            return (actual & 15) == (off & 15)
+    except (OSError, ValueError, TypeError, AttributeError, NotImplementedError):
+        pass
+    return None
+
+
 def monitor(wlan, hotspot):
     from time import ticks_ms, ticks_diff
     value = {"mode": "ap" if hotspot else "station"}
     last = None
 
-    def snapshot():
+    def snapshot(refresh=False):
         nonlocal last
         now = ticks_ms()
-        if last is None or ticks_diff(now, last) >= 3000:
+        if refresh or last is None or ticks_diff(now, last) >= 3000:
             last = now
+            if not hotspot:
+                value["pm_none"] = pm_none(wlan)
             try:
                 if hotspot:
                     value["clients"] = len(wlan.status("stations"))

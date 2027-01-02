@@ -8,7 +8,7 @@ Im Heimnetz gilt die per DHCP vergebene IP-Adresse. Im Pico-Hotspot zuerst das G
 
 ## Anzeigen per HTTP
 
-Der Pico lauscht auf Port 80. Nur im vertrauten Heimnetz verwenden. HTTP ist unverschlüsselt. Bei gesperrtem Benutzerzugang sind die direkten Anzeigefunktionen deaktiviert. Im Passwortmodus verwendet das Web-UI ein vom Passwort abgeleitetes Token. Der Anzeigeschlüssel gilt weiter für die API. Die Anzeige-API akzeptiert `Authorization: Bearer <Anzeigeschlüssel>` oder im Passwortmodus ein gültiges Benutzer- bzw. Sitzungstoken. Für die Challenge ist der Anzeigeschlüssel erforderlich. Die HTML-Oberfläche unter `/` ist frei abrufbar. Eine Anfrage läuft, zwei weitere dürfen warten. Bei voller Warteschlange meldet der Pico HTTP 503 mit Retry-After. Das Zeitlimit von acht Sekunden umfasst die Wartezeit. Bei HTTP 400 die Eingaben, bei 401 den Schlüssel prüfen.
+Der Pico lauscht auf Port 80. Nur im vertrauten Heimnetz verwenden. HTTP ist unverschlüsselt. Bei gesperrtem Benutzerzugang sind die direkten Anzeigefunktionen deaktiviert. Im Passwortmodus verwendet das Web-UI ein vom Passwort abgeleitetes Token. Der Anzeigeschlüssel gilt weiter für die API. Die Anzeige-API akzeptiert `Authorization: Bearer <Anzeigeschlüssel>` oder im Passwortmodus ein gültiges Benutzer- bzw. Sitzungstoken. Für die Challenge ist der Anzeigeschlüssel erforderlich. Die HTML-Oberfläche unter `/` ist frei abrufbar. Bis zu drei Verbindungen können gleichzeitig ihre HTTP-Header übermitteln. Erst mit vollständigem Header belegt eine Anfrage die gemeinsame Verarbeitung für Body, Ausführung und Antwort. Ein langsamer Body kann weitere Anfragen verzögern. Bei voller Warteschlange meldet der Pico HTTP 503 mit Retry-After. Das Zeitlimit von acht Sekunden umfasst die Wartezeit. Bei HTTP 400 die Eingaben, bei 401 den Schlüssel prüfen.
 
 Beispiel für macOS und Linux im Projektverzeichnis nach dem Setup. Ersetze die IP durch die deines Pico.
 
@@ -76,14 +76,14 @@ Das Web-Studio nutzt alternativ `packed` anstelle von `frames`. Hier steht in je
 - `pulse`, `fly` und `bounce` verwenden eine Vorgabe mit `color` oder ein eigenes Motiv aus `rows` und `palette`. `x` und `y` geben die Startposition der linken oberen Ecke an. Das Motiv muss dort vollständig auf die Matrix passen. Standard ist die Mitte.
 - `dx` und `dy` sind ganze Zahlen von −3 bis 3 Pixeln je Schritt bei `fly` und `bounce`. Mindestens eine Achse muss Bewegung ermöglichen. Positive Werte gehen nach rechts und unten.
 - `{"mode":"stop"}` pausiert, `{"mode":"resume"}` setzt fort und `{"mode":"speed","ms":80}` ändert die Schrittzeit, auch im pausierten Zustand. `off` beendet die Anzeige.
-- Für HTTP und MCP sind höchstens 4096 Bytes im gesamten JSON-Body erlaubt. Bei MCP zählt der Protokollrahmen mit. Die Vorschau im Studio zeigt das kompakte HTTP-Format. Animationen laufen lokal weiter. Ein Start nach Stromausfall erfordert das Speichern als Startbild über „Aktive Anzeige als Startbild“.
+- Für die Studio-API gelten 4096 Bytes pro Body. Für `POST /mcp` sind es 6144 Bytes einschließlich Protokollrahmen und Metadaten. Die Vorschau im Studio zeigt das kompakte HTTP-Format. Animationen laufen lokal weiter. Ein Start nach Stromausfall erfordert das Speichern als Startbild über „Aktive Anzeige als Startbild“.
 
 
 ## MCP auf dem Pico W
 
 [Einrichtung und erster Aufruf mit Bionic oder Strata](README.de.md#ki-zugriff). Der Pico bietet unter `http://PICO-IP/mcp` einen kleinen zustandslosen MCP-Server für lokale Clients. Er startet deaktiviert. Ein separates Token aus 32 zufälligen Bytes wird im Einrichtungsassistenten oder beim ersten Aktivieren im lokalen Studio erzeugt. Unter `Privat/mcp-<ID>.key` liegt die Hexdarstellung. Dem Pico übermittelt der Admin-Client zur Einrichtung nur deren SHA-256-Prüfwert. Der Pico speichert ihn zusammen mit Freigaben und Aktivierungszustand in `pl.mcp`. Eine Änderung der Freigaben wirkt bei jedem Aufruf, auch mit einer zwischengespeicherten Werkzeugliste. Deaktivieren erhält den Schlüssel. Erneuern macht den alten Schlüssel ungültig.
 
-- Transport über Streamable HTTP mit einer JSON-Antwort pro Anfrage. Die unterstützten Versionen stehen im [Servermodul](pico/plmcp.py). Nur POST mit Content-Length, höchstens 4096 Bytes im Body, 2048 Bytes für den Kopf. Kein dauerhafter Event-Stream. GET und DELETE liefern bei gültiger Anmeldung 405. Anfragen mit Origin werden abgewiesen. Nur für lokale native Clients.
+- Transport über Streamable HTTP mit einer JSON-Antwort pro Anfrage. Die unterstützten Versionen stehen im [Servermodul](pico/plmcp.py). Nur POST mit Content-Length, höchstens 6144 Bytes im Body, 2048 Bytes für den Kopf. Kein dauerhafter Event-Stream. GET und DELETE liefern bei gültiger Anmeldung 405. Anfragen mit Origin werden abgewiesen. Nur für lokale native Clients.
 - Header `Authorization: Bearer <MCP-Schlüssel>` und `Content-Type: application/json`. Der Schlüssel wird bei Aufrufen im Klartext per HTTP übertragen. Nur in einem vertrauenswürdigen, isolierten Netz einsetzen. Ohne Freigabe HTTP 404, bei falschem Schlüssel 401. Während eines Bibliothekstests bleiben schreibende MCP-Werkzeuge gesperrt.
 - Der lokale Admin-Client akzeptiert unter `POST /admin/mcp` beispielsweise `{"enabled":true,"tools":["panel_status"],"rotate":false}`. Er signiert die Einstellungen für den Pico. Die lokalen Endpunkte `POST /local/mcp-test` und `POST /local/mcp-key` prüfen die Verbindung oder lesen den passenden geheimen Schlüssel. Die normale Statusantwort enthält unter `mcp` nur Aktivierung, Werkzeugnamen, Schlüssel-ID und Fehlerflag.
 
@@ -99,7 +99,7 @@ Das Web-Studio nutzt alternativ `packed` anstelle von `frames`. Hier steht in je
 | `panel_stop` | `{}` pausiert. `{"resume":true}` setzt fort. |
 | `panel_speed` | `{"ms":140}` ändert die Schrittzeit. |
 
-Die [MCP-Anleitung](MCP.de.md) enthält Aufrufbeispiele für alle 28 Werkzeuge und erklärt Ebenen, Speicherplätze und Zeitpläne. Pause und Tempo gelten für die bisherigen Bildfolgen und Effekte.
+Die [MCP-Anleitung](MCP.de.md) enthält Aufrufbeispiele für alle 29 Werkzeuge und erklärt Ebenen, Speicherplätze und Zeitpläne. Pause und Tempo gelten für die bisherigen Bildfolgen und Effekte.
 
 Text, Bilder und Animationen nehmen keine zusätzliche Helligkeitsangabe an. Python, Autostart, Helligkeitslimit, Bibliothekswechsel und Schlüsselverwaltung sind über MCP ausgeschlossen.
 
@@ -152,6 +152,7 @@ Die Referenzimplementierung steht in `studio.py` in `Panel.sign` und `Panel.uplo
 
 | POST auf dem Pico | Inhalt |
 |---|---|
+| `/admin/restart` | Leerer Body, signierter POST. Bei `can_restart: true` antwortet der Pico mit `{"restarting":true}` und startet dann mit demselben Slot neu. USB-Wartung, Bibliotheksübertragung und Testlauf sperren den Neustart. |
 | `/admin/maintenance` | Leerer Body pausiert Studio beim nächsten Start einmalig. `cancel` hebt die Vormerkung auf. Kein sofortiger Neustart. |
 | `/admin/mcp` | Aktivierung, Werkzeugliste und optional neuer SHA-256-Prüfwert als `digest` |
 | `/admin/limit` | `{"limit":32}` setzt und speichert das manuelle Maximum von 1 bis 255. Die bisherige Helligkeit wird nur abgesenkt, falls nötig. |
@@ -183,3 +184,29 @@ Die Route `/admin/zip` existiert nur im lokalen Studio. Es akzeptiert maximal 4 
 | `free` | Momentan freier Heap in Bytes. |
 
 Die Untergrenze von 16 ms gilt auch für Laufschrift, LED-Programme, Expertenprogramme und `panel_speed`. Nach einem Tempowechsel erneut messen. Eine Sekunde oder mindestens zwei Bildintervalle abwarten.
+
+## Diagnose ab 0.2.1
+
+In der stabilen Version 0.2.1 melden `/api/status` und `panel_status` das Feld `build` mit dem Wert `null`. Im WLAN-Clientmodus zeigen API-Status und Diagnose unter `wifi.pm_none` den ausgelesenen Zustand. `true` bedeutet Energiesparen aus, `false` bedeutet aktiv, `null` bedeutet unbekannt. Die Einstellung wird bei jeder Verbindung erneut angefordert. Im Hotspot entfällt dieses Feld.
+
+`GET /api/diagnostics` erfordert einen gültigen Anzeigezugang. Studio im Expertenmodus signiert `POST /admin/diagnostics`. Über MCP muss `panel_diagnostics` separat freigegeben sein. Der Status enthält `uptime_s` seit dem Start der Anwendung.
+
+Schema 1 enthält die letzten zehn abgeschlossenen Anfragen in `recent` (älteste zuerst), die langsamste in `worst` und zehn Ereignisse in `events` (Laufzeit in Sekunden, Typ, Wert). `columns` erklärt die Messreihen. Ab Start des HTTP-Handlers erfasst der Pico die explizite Speicherbereinigung, das Lesen von Header und Body, die Wartezeit auf die gemeinsame Verarbeitung, die Ausführung und das Schreiben bis zum letzten drain einschließlich JSON-Ausgabe. Bei einer Zeitüberschreitung bedeutet `idle`, dass noch keine Daten gelesen wurden, und `header`, dass der HTTP-Header noch unvollständig war. Sie enthalten weder den TCP-Aufbau noch eine Empfangsbestätigung. HTTP 0 bedeutet kein gesetzter Antwortcode. Abgelehnte Anfragen und MCP-Fehler zählen mit, erfolgreiche Diagnose- und Challenge-Aufrufe bleiben aus der Statistik heraus.
+
+Der Pico prüft die WLAN-Bereitschaft in der Hauptschleife. Im Hotspot-Modus bedeutet bereit nur aktiver Access Point mit IP. Signal oder Clientzahl und freier RAM sind Stichproben im Abstand von etwa fünf Sekunden. `max_loop_ms` enthält auch geplante Pausen. Alle Einträge liegen im RAM. Keine Adressen, Schlüssel, Anfragetexte oder Bilddaten. Ein Neustart löscht das Protokoll.
+
+Der Header `X-Pixelled-Trace` ordnet erfolgreiche API- und MCP-Datenantworten der Spalte `seq` innerhalb desselben Starts zu.
+
+Studio gibt auch bei HTTP 413 eine Anfragenummer und im JSON das gültige Limit `limit_B` zurück. Bis zu einer angegebenen Gesamtlänge von 12.288 Byte liest und verwirft der Pico die restlichen Daten in Schritten bis 512 Byte für höchstens zwei Sekunden. Das Zeitlimit der Verbindung gilt weiterhin. Bei längeren oder unvollständigen Anfragen kann die Antwort beim Client fehlen. Der Pico führt abgelehnte Anfragen nicht aus.
+
+`snapshot_tx` enthält bis zur ersten Bildantwort `null`. Danach nennt es die letzte Bildantwort mit Anfragenummer `seq`, HTTP-Nutzdatenlänge `body_B`, nach erfolgreichem lokalem `drain()` gezählten Bytes `drained_B` und Anzahl der Schreibversuche `writes`. Die Längen umfassen die JSON-RPC-Hülle und schließen HTTP-Header aus. Die Werte für `state` sind `writing`, `drained`, `closed`, `failed` und `close_error`. Auch `closed` bestätigt nur den lokalen Abschluss. Der Client muss den Empfang selbst prüfen.
+
+`min_mode` und `min_effect` beschreiben die aktive Anzeige beim seit dem Start niedrigsten gemessenen freien RAM. Bei Einzelbildanimationen enthalten `min_frames` und `min_cached` die Bildanzahl und den Zustand des RGB-Caches. Sonst bleiben diese Werte `null`. `min_at` behält sein Format. Bei einem Wechsel kann während des Einlesens noch die vorige Anzeige laufen. Diese Angaben belegen keine Fehlerursache.
+
+`early_gc` zählt zusätzliche Bereinigungen der Hauptschleife bei weniger als 12 KiB freiem RAM, höchstens einmal alle zwei Sekunden. `ram_min_B.early_gc` misst direkt danach, `ram_min_B.snapshot` nach lokaler Übergabe des Bildes.
+
+`rejected_413` zählt Ablehnungen wegen der Größe. `last_413` nennt die angegebene Länge `body_B`, die gelesene Länge `received_B` und das Ergebnis `drain` (ok, timeout, closed, limit). `last_fault` nennt die letzte Übertragungs-, Speicher- oder Überlastungsstörung. `ram_min_B` enthält zusätzlich zu den periodischen Messungen die niedrigsten Messwerte je Verarbeitungsphase. `min_at` enthält Laufzeit, Phase, Anfrageart und Nummer des globalen Minimums. Ein Wert vor der Speicherbereinigung kann noch freigebbare Objekte enthalten. Vergleiche bei gleicher Szene auch `post_gc` und `body_gc`.
+
+## Farbprofil der Ausgabe
+
+`/api/status` und `panel_status` melden `color_profile` mit `gamma18-sat110` oder `linear`. Bei RGB-Panels mit Pixelled 1.2.0 gilt standardmäßig **Gamma 1,8 und Sättigung 110 %**. Studio korrigiert die Farben nach dem Mischen der Ebenen und vor der globalen Helligkeit. Vorschau, gespeicherte Motive und MCP-Snapshots behalten ihre ursprünglichen RGB-Werte. Bei RGBW und Pixelled 1.1.0 bleibt die Ausgabe linear. Sende normale RGB-Werte. Studio multipliziert die HSV-Sättigung mit 1,10 und begrenzt sie auf 100 %. Danach berechnet es kanalweise `round(255 × (Kanal / 255)^1,8)` mit kaufmännischer Rundung. Das Profil gehört zur Studio-Ausgabe. `panel_snapshot` liefert weiterhin die Werte vor dieser Korrektur und vor der globalen Helligkeit.

@@ -1,8 +1,8 @@
-# Pixelled Studio 0.2.0 · MCP auf dem Pico W
+# Pixelled Studio 0.2.1 · MCP auf dem Pico W
 
 [English](MCP.md) · **Deutsch**
 
-Der Pico bietet bis zu 28 Werkzeuge unter `http://PICO-IP/mcp` an. Beim Hotspot ist die Adresse `http://192.168.4.1/mcp`. Der Client verwendet den separaten MCP-Schlüssel. HTTP überträgt ihn im Klartext. Nur im vertrauten Netz nutzen. Den privaten Ordner und die persönlichen ZIPs niemals weitergeben.
+Der Pico bietet bis zu 29 Werkzeuge unter `http://PICO-IP/mcp` an. Beim Hotspot ist die Adresse `http://192.168.4.1/mcp`. Der Client verwendet den separaten MCP-Schlüssel. HTTP überträgt ihn im Klartext. Nur im vertrauten Netz nutzen. Den privaten Ordner und die persönlichen ZIPs niemals weitergeben.
 
 ## Erster Test
 
@@ -18,6 +18,7 @@ Beginne mit `panel_status`. Gib `panel_snapshot` nur frei, wenn der Client den B
 
 | Werkzeug | Beispiel | Wirkung |
 |---|---|---|
+| `panel_diagnostics` | `{}` | Laufzeit, WLAN, RAM, Fehler und HTTP-Zeiten lesen. Eigene Freigabe ab 0.2.1. |
 | `panel_status` | `{}` | Modus, gemessene FPS, freien RAM in Bytes und Helligkeitsgrenze lesen. |
 | `panel_text` | `{"text":"HI","scroll":false,"font":"mini","color":"40E9BB"}` | Gruß als Standbild anzeigen. Mit `scroll` auf true läuft der Text. |
 | `panel_art` | `{"rows":[".R.R.","RRRRR",".RRR.","..R.."],"palette":{"R":"FF5420"}}` | Kleines Herz zentrieren. Punkte sind schwarz. |
@@ -61,7 +62,7 @@ Uhr und Zeitplan zählen ab der übergebenen Ortszeit weiter. Nach Neustart, Zei
 
 Es gibt acht Plätze von 1 bis 8. Ein Standbild benötigt auf 32 × 16 genau 1.544 Byte, eine Animation mit 64 Bildern 98.312 Byte zuzüglich Dateisystemaufwand. Für die RGB-Daten entfällt ein möglicher separater Weißkanal. Häufig wechselnde Inhalte im RAM zeichnen. Flash nur für Motive verwenden, die erhalten bleiben sollen.
 
-Ein Upload enthält 2 bis 64 Bilder mit jeweils 40 bis 2.000 ms Dauer. Pro Aufruf `slot`, `index`, `count`, `ms`, `rgb` und bei Teilblöcken `block` senden. Die Daten laufen zeilenweise von links oben. Auf 32 × 16 hat jeder Block 128 Pixel, also 768 Hexzeichen. Der letzte Block kleinerer Matrizen kann kürzer sein. Alternativ ein ganzes Bild ohne `block` schicken. Die gesamte JSON-RPC-Anfrage darf höchstens 4.096 Byte umfassen.
+Ein Upload enthält 2 bis 64 Bilder mit jeweils 40 bis 2.000 ms Dauer. Pro Aufruf `slot`, `index`, `count`, `ms`, `rgb` und bei Teilblöcken `block` senden. Die Daten laufen zeilenweise von links oben. Auf 32 × 16 hat jeder Block 128 Pixel, also 768 Hexzeichen. Der letzte Block kleinerer Matrizen kann kürzer sein. Für KI-Clients die Blockübertragung bevorzugen. Sende ein ganzes Bild ohne `block` nur, wenn der gesamte JSON-RPC-Body einschließlich Metadaten in 6.144 Byte passt. Das aktuelle Limit steht in `panel_info.body_bytes`. Bei HTTP 413 die Anfrage verkleinern. Bei einem Verbindungsabbruch zuerst den Speicherstand prüfen.
 
 Beispiel für einen Python-Client mit einer eigenen Funktion `call(name, arguments)`. Die Funktion muss bei MCP-Fehlern abbrechen. Platz 2 muss frei sein.
 

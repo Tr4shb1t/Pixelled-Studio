@@ -1,4 +1,4 @@
-const toolIds=['panel_status','panel_text','panel_art','panel_brightness','panel_off','panel_animation','panel_effect','panel_stop','panel_speed','panel_info','panel_snapshot','panel_canvas','panel_draw','panel_gradient','panel_shift','panel_program','panel_layers','panel_ticker','panel_sprite','panel_clock','panel_weather','panel_progress','panel_store','panel_upload','panel_play','panel_playlist','panel_transition','panel_schedule'];
+const toolIds=['panel_status','panel_text','panel_art','panel_brightness','panel_off','panel_animation','panel_effect','panel_stop','panel_speed','panel_info','panel_snapshot','panel_canvas','panel_draw','panel_gradient','panel_shift','panel_program','panel_layers','panel_ticker','panel_sprite','panel_clock','panel_weather','panel_progress','panel_store','panel_upload','panel_play','panel_playlist','panel_transition','panel_schedule','panel_diagnostics'];
 function toolCount(){
  const available=toolIds.filter(id=>!$(id).disabled);
  $('mcpTotal').textContent=available.filter(id=>$(id).checked).length+' von '+available.length+' gewählt'
@@ -33,6 +33,7 @@ function mcpState(s,force=false){
  for(const id of toolIds.concat(['mcpEnabled','mcpAll','mcpMin']))$(id).disabled=!(edit||demo);
  if(!demo&&!s.animations)for(const id of toolIds.slice(5))$(id).disabled=true;
  if(!demo&&!v.extended)for(const id of toolIds.slice(9))$(id).disabled=true;
+ if(!demo&&s.uptime_s==null)$('panel_diagnostics').disabled=true;
  toolCount();
  $('mcpSave').disabled=!edit;
  for(const id of ['mcpRotate','mcpAccess','mcpTest'])$(id).disabled=!edit||!v.enabled;

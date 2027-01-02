@@ -21,8 +21,8 @@ window.fetch = async (path, opts) => {
         window.release = resolve;
         opts.signal.addEventListener('abort', () => reject(new Error('timeout')), {once:true});
       });
-      return {studio:'0.2.0', frame_ms:16, fps:write?60:55, free:60000,
-        animations:true, mode:'animation', brightness:5, limit:64, applied:5,
+      return {studio:'0.2.1', frame_ms:16, fps:write?60:55, free:60000,
+        color_profile:'gamma18-sat110', animations:true, mode:'animation', brightness:5, limit:64, applied:5,
         motion:{ms:16, paused:false, frames:8}};
     } finally { --inFlight; }
   }};
@@ -42,6 +42,7 @@ def scenario(browser, expert):
     if not expert:
         p.evaluate("token='dummy'; request('/api/status')")
     p.wait_for_function("connected && !busy")
+    assert "Gamma 1,8 · Sättigung 110 %" in p.inner_text("#limitInfo")
     p.click("[data-tab=animation]")
     p.click('#aRates [data-ms="16"]')
     p.evaluate("stall=true")

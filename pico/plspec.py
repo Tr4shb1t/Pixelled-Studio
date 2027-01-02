@@ -29,7 +29,7 @@ def fields(k):
     if k=="store":
         return "List slots, save current RGB still or delete a slot. Use replace=true to overwrite. No autostart.",{"action":enum("list","save","delete"),"slot":slot,"replace":{"type":"boolean"}},["action"]
     if k=="upload":
-        return "Upload RGB hex in order. Frame index from 0. Omit block for a full frame or send numbered blocks from 0 of 128 pixels each (last may be shorter). Repeat slot/count/ms and replace=true if overwriting. One upload at a time.",{"slot":slot,"index":num(0,63),"block":num(0,(W*H-1)//128),"count":num(2,64),"ms":num(40,2000),"rgb":text(W*H*6),"replace":{"type":"boolean"}},["slot","index","count","ms","rgb"]
+        return "Upload RGB hex in order. Frame index from 0. Prefer numbered 128-pixel blocks from 0 (last may be shorter). Omit block only for a full frame within the JSON-RPC limit including metadata (panel_info.body_bytes). Repeat slot/count/ms and replace=true if overwriting. One upload at a time.",{"slot":slot,"index":num(0,63),"block":num(0,(W*H-1)//128),"count":num(2,64),"ms":num(40,2000),"rgb":text(W*H*6),"replace":{"type":"boolean"}},["slot","index","count","ms","rgb"]
     if k=="play":
         return "Play a stored still or looping animation.",{"slot":slot},["slot"]
     if k=="playlist":

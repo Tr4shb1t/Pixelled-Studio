@@ -1,8 +1,8 @@
 {
-  "setup": "0.2.0",
-  "studio": "0.2.0",
+  "setup": "0.2.1",
+  "studio": "0.2.1",
   "pixelled": "1.2.0",
-  "minimumSetup": "0.2.0",
+  "minimumSetup": "0.2.1",
   "board": "PICO_W",
   "micropython": "1.29.0"
 }

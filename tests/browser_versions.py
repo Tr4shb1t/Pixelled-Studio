@@ -20,7 +20,7 @@ for record in index["releases"]:
         assert hashlib.sha256(mock[sha+".json"]).hexdigest()==sha
 extra = dict(release,studio="99.0.0",minimumSetup="99.0.0")
 less = dict(release,studio="0.1.1")
-catalogue = dict(index,setup="99.0.0",releases=[extra,less,release,index["releases"][-1]])
+catalogue = dict(index,setup="99.0.0",releases=[extra,less,release,next(item for item in index["releases"] if item["studio"]=="0.2.0"),index["releases"][-1]])
 mock["stable.json"] = json.dumps(catalogue).encode()
 events = []
 errors = []
@@ -78,15 +78,15 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     expect(p.locator("#error")).to_contain_text("8")
     p.check("#mcp")
     click("allTools")
-    assert p.locator("#tools input:checked").count()==28
+    assert p.locator("#tools input:checked").count()==29
     p.uncheck("#panel_off")
-    expect(p.locator("#toolCount")).to_contain_text("27 von 28")
+    expect(p.locator("#toolCount")).to_contain_text("28 von 29")
     password("12345678")
-    expect(p.locator("#review")).to_contain_text("27 Werkzeuge")
+    expect(p.locator("#review")).to_contain_text("28 Werkzeuge")
     orig = submit("offline.zip")
     with zipfile.ZipFile(orig) as z:
         perms=json.loads(z.read("Pico/pl.mcp"))["tools"]
-        assert len(perms)==27 and "panel_off" not in perms
+        assert len(perms)==28 and "panel_off" not in perms
     load("edit",orig)
     click()
     click()
@@ -99,10 +99,10 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     expect(p.locator("#error")).to_contain_text("8")
     click("allTools")
     password("aNewPass")
-    expect(p.locator("#review")).to_contain_text("28 Werkzeuge")
+    expect(p.locator("#review")).to_contain_text("29 Werkzeuge")
     edited=submit("edited.zip")
     with zipfile.ZipFile(edited) as z:
-        assert len(json.loads(z.read("Pico/pl.mcp"))["tools"])==28
+        assert len(json.loads(z.read("Pico/pl.mcp"))["tools"])==29
     load("update",edited)
     assert not events
     issue="offline"
@@ -112,13 +112,19 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
     issue=""
     click("checkVersions")
     expect(p.locator("#newSetup")).to_be_visible()
-    expect(p.locator("#pairs option")).to_have_count(3)
+    expect(p.locator("#pairs option")).to_have_count(4)
     assert p.evaluate("document.documentElement.scrollWidth===innerWidth")
     p.select_option("#pairs","1")
     click("usePair")
-    expect(p.locator("#selection")).to_contain_text("0.1.2")
+    expect(p.locator("#selection")).to_contain_text("0.2.0")
+    assert p.locator("#panel_diagnostics").is_disabled()
+    assert p.locator("#panel_layers").is_enabled()
     click("resetVersions")
     p.select_option("#pairs","2")
+    click("usePair")
+    expect(p.locator("#selection")).to_contain_text("0.1.2")
+    click("resetVersions")
+    p.select_option("#pairs","3")
     click("usePair")
     expect(p.locator("#vState")).to_contain_text("Unbekanntes Paketformat")
     p.select_option("#pairs","0")
@@ -143,6 +149,6 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
         assert z.read("Pico/pixelled/_native.mpy")==source.read("Pico/pixelled/_native.mpy")
         assert z.read("Pico/pixelled/_fast.mpy")==source.read("Pico/pixelled/_fast.mpy")
         assert not {"Pico/plsettings.py","Pico/pl.mcp","Pico/pl.level"}.intersection(z.namelist())
-    assert len(events)==11 and not errors,(len(events),errors)
+    assert len(events)==13 and not errors,(len(events),errors)
     browser.close()
     print("OK · compatible versions, SHA-256, offline fallback, library opt-in, MCP and 7/8 characters")

@@ -3,7 +3,8 @@ const bundled=@@VERSIONS@@;
 const endpoint='https://api.github.com/repos/Tr4shb1t/Pixelled-Studio/contents/updates/';
 let activeAssets=assets, selected=bundled, choices=[];
 const withLibrary=()=>mode==='new'||on('includeLibrary');
-const versionName=v=>'Studio '+v.studio+' · Pixelled '+v.pixelled;
+const buildLabel=(v,sep=' ')=>/^RC[1-9]\d*$/.test(v.build)?sep+v.build:'';
+const versionName=v=>'Studio '+v.studio+buildLabel(v)+' · Pixelled '+v.pixelled;
 const validVersion=v=>typeof v==='string'&&/^(0|[1-9]\d{0,4})(\.(0|[1-9]\d{0,4})){2}$/.test(v);
 function compare(a,b){
  const x=a.split('.'),y=b.split('.');
@@ -12,13 +13,13 @@ function compare(a,b){
 function selectPackage(v,files){
  selected=v;activeAssets=files;
  for(const id of Object.keys(tools).slice(9)){
-  $(id).disabled=!files['Pico/studio/plspec.mpy'];
+  $(id).disabled=!files[id==='panel_diagnostics'?'Pico/studio/pldiag.mpy':'Pico/studio/plspec.mpy'];
   $(id).parentElement.hidden=$(id).disabled;
  }
  $('selection').textContent=versionName(v);
  $('origin').textContent=v===bundled?'Enthalten':'Von GitHub';
  $('resetVersions').hidden=v===bundled;
- $('setupVersion').textContent='Einrichtung '+bundled.setup;
+ $('setupVersion').textContent='Einrichtung '+bundled.setup+buildLabel(bundled);
  $('packageVersion').textContent=versionName(v)+' · MicroPython '+v.micropython;
 }
 function versionStatus(text,warn=false){
@@ -59,6 +60,8 @@ async function retrieve(v,kind){
  packageCheck(p?.version===v[kind]&&p.kind===kind&&p.files&&typeof p.files==='object');
  const expected=Object.keys(assets).filter(path=>isLibrary(path)===(kind==='pixelled')&&
    !(path==='Pico/pixelled/_native.mpy'&&v.pixelled==='1.1.0')&&
+   !(compare(v.studio,'0.2.1')<0&&['Privat/test_mcp_3h.py','Privat/test_mcp_gross.py','Privat/Diagnose.md','Privat/Farbkontrolle.py','Privat/Farbtempo.py'].includes(path))&&
+   !(compare(v.studio,'0.2.1')<0&&['Pico/studio/pldiag.mpy','Pico/studio/plcolor.mpy'].includes(path))&&
    !(v.studio==='0.1.2'&&path.startsWith("Privat/MCP."))&&
    !(v.studio==='0.1.2'&&/^Pico\/studio\/pl(canvas|media|spec)\.mpy$/.test(path)));
  packageCheck(Object.keys(p.files).length===expected.length);
@@ -68,7 +71,7 @@ async function retrieve(v,kind){
   const content=decode(encoded);
   if(name.endsWith('.mpy')){
    packageCheck(content[0]===77&&content[1]===6);
-   if(name.endsWith('/_native.mpy')||name.endsWith('/_fast.mpy'))packageCheck(content[2]===19);
+   if(name.endsWith('/_native.mpy')||name.endsWith('/_fast.mpy')||name.endsWith('/plcolor.mpy'))packageCheck(content[2]===19);
   }
   else if(name==='Privat/web/studio.html'){
    const html=dec.decode(content);

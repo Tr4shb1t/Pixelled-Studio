@@ -77,9 +77,35 @@ class Brightness:
 
 def matrix(px, pin, light):
     # Keep the optional per-frame master independent of the global slider.
+    # Only use the tested RGB composition path. A 1.1 base slot can still
+    # boot during a library trial. RGBW retains its existing white handling.
+    calibrated = (hw.COLOR_PROFILE and hw.BPP == 3 and
+                  hasattr(px.PixelLED, "parallel_mix") and hasattr(px.PanelMatrix, "_compose"))
+    if calibrated:
+        from plcolor import apply as correct_rgb
+    else:
+        correct_rgb = None
+
     class StudioMatrix(px.PanelMatrix):
+        def _compose(self, target):
+            if correct_rgb is None:
+                return px.PanelMatrix._compose(self, target)
+            if target is self.buf:
+                raise ValueError("RGB output buffer")
+            # Let Pixelled finish all layers at full precision. Apply the
+            # effective master exactly once, after saturation and gamma.
+            level = self.master
+            self.master = 255
+            try:
+                px.PanelMatrix._compose(self, target)
+            finally:
+                self.master = level
+            correct_rgb(target, level)
+
         def show(self, wait=False):
             frame_cap = number(self.master, 0, 255)
+            if correct_rgb is not None and self._tx is None:
+                self._tx = bytearray(len(self.buf))
             self.master = min(frame_cap, light.level, light.limit)
             try:
                 result = px.PanelMatrix.show(self, wait)
@@ -88,6 +114,7 @@ def matrix(px, pin, light):
             finally:
                 self.master = frame_cap
 
+    StudioMatrix.color_profile = "gamma18-sat110" if calibrated else "linear"
     # An existing base slot can still contain 1.1.0 during an OTA trial.
     options = {"parallel_mix": True} if hasattr(px.PixelLED, "parallel_mix") else {}
     return StudioMatrix(pin,layout=hw.LAYOUT,starts=hw.STARTS,panel_width=hw.PW,

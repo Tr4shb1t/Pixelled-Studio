@@ -92,7 +92,7 @@ class Panel:
         self.token, self.admin = token, admin
 
     def request(self, path, data=None, signature=None, *, timeout=12):
-        if signature is None and self.admin and path in ("/api/status","/api/scene","/api/brightness"):
+        if signature is None and self.admin and path in ("/api/status","/api/scene","/api/brightness","/api/diagnostics"):
             return self.sign("/admin/"+path.rsplit("/",1)[1],data or b"",timeout=timeout)
         headers = {"Authorization":"Bearer " + self.token}
         if signature:
@@ -118,7 +118,7 @@ class Panel:
             body["id"] = rid
         conn = PicoConnection(self.address,self.port,timeout=10)
         try:
-            conn.request("POST","/mcp",json.dumps(body).encode(),headers)
+            conn.request("POST","/mcp",json.dumps(body,separators=(",",":")).encode(),headers)
             res = conn.getresponse()
             limit = 32768 if method=="tools/list" else 8192
             raw = res.read(limit+1)
@@ -181,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             html = (ROOT / "web/studio.html").read_bytes()
             return self.reply(html.replace(b'data-admin="0"', b'data-admin="1"', 1), typ="text/html; charset=utf-8")
-        if self.path == "/api/status" and self.headers.get("X-Studio") == "1":
+        if self.path in ("/api/status","/api/diagnostics") and self.headers.get("X-Studio") == "1":
             return self.proxy(None)
         self.send_error(404)
 
@@ -216,10 +216,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def forward(self, body, live):
         panel = self.server.panel
-        if live:
+        if live and self.path=="/api/status":
             # One deadline per leg of the signed status request.
             result = panel.request("/api/status", timeout=1.5)
-        elif self.path in ("/api/status","/api/scene","/api/brightness"):
+        elif self.path in ("/api/status","/api/scene","/api/brightness","/api/diagnostics"):
             result = panel.request(self.path,body)
         elif self.path == "/admin/mcp" and body is not None:
             result = mcp_local.apply(panel,PRIVATE,body)
@@ -229,7 +229,7 @@ class Handler(BaseHTTPRequestHandler):
             result = mcp_local.test(panel,PRIVATE)
         elif self.path == "/admin/zip":
             result = panel.upload(body)
-        elif self.path in ("/admin/run","/admin/limit","/admin/save","/admin/clear","/admin/confirm","/admin/fallback","/admin/maintenance"):
+        elif self.path in ("/admin/run","/admin/limit","/admin/save","/admin/clear","/admin/confirm","/admin/fallback","/admin/maintenance","/admin/restart"):
             result = panel.sign(self.path,body)
             if self.path == "/admin/fallback":
                 result = {"restarting":True}

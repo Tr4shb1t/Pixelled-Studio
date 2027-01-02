@@ -67,8 +67,8 @@ class Extended(unittest.TestCase):
         self.assertEqual(self.d.mode,"effect")
 
     def test_scopes(self):
-        self.assertEqual(len(set(TOOLS)),28)
-        self.assertEqual(len(EXTRA),19)
+        self.assertEqual(len(set(TOOLS)),29)
+        self.assertEqual(len(EXTRA),20)
         self.assertLess(len(json.dumps([schema(n) for n in TOOLS])),30000)
         self.grant(TOOLS[:9])
         self.assertEqual(MCP(self.app).allowed,list(TOOLS[:9]))

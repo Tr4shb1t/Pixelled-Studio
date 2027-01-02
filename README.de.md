@@ -1,8 +1,8 @@
-# Pixelled Studio 0.2.0
+# Pixelled Studio 0.2.1
 
 [English](README.md) · **Deutsch**
 
-[**Einrichtungsassistent herunterladen**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html) · [API und MCP](API.de.md) · [Änderungen](CHANGELOG.de.md) · [MIT-Lizenz](LICENSE) · [Tr4shb1t auf GitHub](https://github.com/Tr4shb1t)
+[**Einrichtungsassistent herunterladen**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.1/Pixelled-Studio-Setup-0.2.1.html) · [API und MCP](API.de.md) · [Änderungen](CHANGELOG.de.md) · [MIT-Lizenz](LICENSE) · [Tr4shb1t auf GitHub](https://github.com/Tr4shb1t)
 
 **Zeichne Pixelbilder, sende Laufschrift und programmiere Animationen über WLAN.** Der Raspberry Pi Pico W stellt den Editor bereit und steuert die LEDs. Sobald eine Szene läuft, kannst du den Browser schließen. Speichere sie als Startbild, wenn sie nach dem Einschalten wieder erscheinen soll.
 
@@ -10,9 +10,18 @@
 
 [Schnellstart](#schnellstart) · [Hotspot](#pico-hotspot) · [Erste Animation](#erste-animation) · [Expertenmodus](#expertenmodus) · [KI-Zugriff](#ki-zugriff) · [Updates](#updates) · [Fehlersuche](#fehlersuche)
 
+## Neu in 0.2.1
+
+- **Diagnose** zeigt die letzten Anfragen, WLAN-Ereignisse und den Anzeigemodus beim niedrigsten freien RAM. Vor einem Neustart **Aktualisieren** und **JSON speichern** wählen. Live-Status ruft keine zusätzlichen Diagnoseberichte ab.
+- **Pico neu starten** im Expertenmodus behält den Bibliotheks-Slot bei. Studio verbindet sich bei gleicher IP automatisch wieder.
+- **RGB-Farbprofil** mit Pixelled 1.2.0 verwendet Gamma 1,8 und 110 % Sättigung. Vorschau, gespeicherte Motive und Snapshots behalten die Originalwerte. Für lineare Ausgabe in `plsettings.py` auf dem Pico `COLOR_PROFILE = False` ergänzen und neu starten. RGBW und Pixelled 1.1.0 bleiben linear.
+- **WLAN** im Clientmodus verwendet `PM_NONE` für kürzere Reaktionszeiten. Das kann den Stromverbrauch erhöhen. Die Hotspot-Einstellungen bleiben unverändert.
+
+[Hinweise zum Dauertest](RELEASE.md) · [Diagnose und Tests auf dem Mac](docs/diagnostics-test.md#deutsch)
+
 ## Schnellstart
 
-Für die Einrichtung genügt **Pixelled-Studio-Setup-0.2.0.html** aus dem Release. Die Datei enthält Editor, Pico-Module, [Pixelled 1.2.0](https://github.com/Tr4shb1t/Pixelled/releases/tag/v1.2.0) und lokale Python-Werkzeuge. Sie funktioniert offline. Installiere [MicroPython 1.29.0 für den Pico W](https://micropython.org/download/RPI_PICO_W/) separat.
+Für die Einrichtung genügt **Pixelled-Studio-Setup-0.2.1.html** aus dem Release. Die Datei enthält Editor, Pico-Module, [Pixelled 1.2.0](https://github.com/Tr4shb1t/Pixelled/releases/tag/v1.2.0) und lokale Python-Werkzeuge. Sie funktioniert offline. Installiere [MicroPython 1.29.0 für den Pico W](https://micropython.org/download/RPI_PICO_W/) separat.
 
 | Komponente | Unterstützte Konfiguration |
 |---|---|
@@ -76,7 +85,7 @@ Der direkte Gerätezugang unterstützt ein gemeinsames Passwort, einen Anzeigesc
 
 ## KI-Zugriff
 
-Aktiviere MCP im Assistenten oder im lokalen Expertenmodus. Beginne mit **Status lesen** im Assistenten oder **Status abfragen** im Expertenmodus. **Alle aktivieren** markiert alle [28 Werkzeuge](MCP.de.md). Speichere nur die gewünschten Freigaben. Der Client verbindet sich direkt mit dem Pico. Der Expertenserver darf beendet sein.
+Aktiviere MCP im Assistenten oder im lokalen Expertenmodus. Beginne mit **Status lesen** im Assistenten oder **Status abfragen** im Expertenmodus. **Alle aktivieren** markiert alle [29 Werkzeuge](MCP.de.md). Speichere nur die gewünschten Freigaben. Der Client verbindet sich direkt mit dem Pico. Der Expertenserver darf beendet sein.
 
 | Client | Einrichtung |
 |---|---|
@@ -104,9 +113,11 @@ Bleibt die Antwort einer Live-Abfrage aus, zeigt Studio nach 3,5 Sekunden **Kein
 
 ## Updates
 
-Verwende für 0.2.0 den neuen [Einrichtungsassistenten](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html). Ein älterer Assistent zeigt nur kompatible Pakete an. Optional kannst du die HTML-Datei neben `SHA256SUMS` aus demselben Release ablegen und auf dem Mac mit `shasum -a 256 -c SHA256SUMS` prüfen.
+Verwende für 0.2.1 den neuen [Einrichtungsassistenten](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.1/Pixelled-Studio-Setup-0.2.1.html). Ein älterer Assistent zeigt nur kompatible Pakete an. Optional kannst du die HTML-Datei neben `SHA256SUMS` aus demselben Release ablegen und auf dem Mac mit `shasum -a 256 -c SHA256SUMS` prüfen.
 
-**Von Studio 0.1.2 wechseln.** Sichere zuerst das Board und den privaten Ordner. Lass beim Update die Option für den Basis-Slot aus. Übertrage Studio per USB und prüfe nach dem Neustart, ob 0.2.0 mit der bisherigen Bibliothek startet. Kopiere bei Bedarf die aktuellen `mcp-*.key` aus deiner Sicherung in den neuen Ordner `Privat`. Starte dort den Expertenmodus und teste unter **Bibliothek** das enthaltene `Pixelled-1.2.0-Pico-W.zip`. Bestätige den Test nach erfolgreicher Prüfung innerhalb von 120 Sekunden. Der bisherige Basis-Slot bleibt erhalten.
+**Von Studio 0.2.0 wechseln.** Sichere das Board und den Ordner `Privat`. Wähle **Update vorbereiten** und importiere die passende `Privat/device.json` oder das persönliche ZIP. Pixelled 1.2.0 kann installiert bleiben. Übertrage in der USB-Wartung zuerst `studio/`, dann `studio.gz` und zuletzt `main.py`. Starte den Pico neu und verwende den neuen Ordner `Privat` für den Expertenmodus. Die bisherigen MCP-Rechte bleiben erhalten. Bei Bedarf unter **MCP** das neue Werkzeug **Diagnose lesen** separat freigeben.
+
+**Von Studio 0.1.2 wechseln.** Sichere zuerst das Board und den privaten Ordner. Lass beim Update die Option für den Basis-Slot aus. Übertrage Studio per USB und prüfe nach dem Neustart, ob 0.2.1 mit der bisherigen Bibliothek startet. Kopiere bei Bedarf die aktuellen `mcp-*.key` aus deiner Sicherung in den neuen Ordner `Privat`. Starte dort den Expertenmodus und teste unter **Bibliothek** das enthaltene `Pixelled-1.2.0-Pico-W.zip`. Bestätige den Test nach erfolgreicher Prüfung innerhalb von 120 Sekunden. Der bisherige Basis-Slot bleibt erhalten.
 
 | Ziel | Vorgehen |
 |---|---|
@@ -131,6 +142,6 @@ Verwende für 0.2.0 den neuen [Einrichtungsassistenten](https://github.com/Tr4sh
 
 ## Projekt und KI-Unterstützung
 
-[Tr4shb1t](https://github.com/Tr4shb1t) entwickelt Pixelled Studio als eigenständiges Projekt zur Pixelled-Grafikbibliothek. ChatGPT von OpenAI unterstützte bei Entwurf, Code, Tests und Dokumentation. Die Hardwaretests für 0.2.0 liefen auf einem Pico W mit zwei RGB-Panels mit je 32 × 8 LEDs. Der frühere Bionic-Test umfasste Werkzeugerkennung und Statusabruf. Weitere Hinweise zu [Build und Tests](docs/build.de.md) und [Drittlizenzen](docs/licenses.md).
+[Tr4shb1t](https://github.com/Tr4shb1t) entwickelt Pixelled Studio als eigenständiges Projekt zur Pixelled-Grafikbibliothek. ChatGPT von OpenAI unterstützte bei Entwurf, Code, Tests und Dokumentation. Für die Hardwaretests von 0.2.1 RC5 lief ein Pico W mit zwei 32 × 8-Panels im RGB-Modus. Der frühere Bionic-Test umfasste Werkzeugerkennung und Statusabruf. Weitere Hinweise zu [Build und Tests](docs/build.de.md) und [Drittlizenzen](docs/licenses.md).
 
 Melde Fehler [auf GitHub](https://github.com/Tr4shb1t/Pixelled-Studio/issues) mit Board, Versionen und reproduzierbaren Schritten. Entferne Passwörter, Token und private Netzwerkdaten. Hänge niemals ein persönliches Installationspaket an.

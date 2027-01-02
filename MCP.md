@@ -1,8 +1,8 @@
-# Pixelled Studio 0.2.0 · MCP on the Pico W
+# Pixelled Studio 0.2.1 · MCP on the Pico W
 
 **English** · [Deutsch](MCP.de.md)
 
-The Pico serves up to 28 tools at `http://PICO-IP/mcp`. In hotspot mode use `http://192.168.4.1/mcp`. Use the separate MCP key on a trusted network. HTTP carries the key in clear text. Keep your personal ZIP and private folder to yourself.
+The Pico serves up to 29 tools at `http://PICO-IP/mcp`. In hotspot mode use `http://192.168.4.1/mcp`. Use the separate MCP key on a trusted network. HTTP carries the key in clear text. Keep your personal ZIP and private folder to yourself.
 
 ## First check
 
@@ -18,6 +18,7 @@ Start with `panel_status`. Grant `panel_snapshot` only if the client may read th
 
 | Tool | Example | Result |
 |---|---|---|
+| `panel_diagnostics` | `{}` | Read uptime, Wi-Fi, RAM, errors and HTTP timings. Separate permission since 0.2.1. |
 | `panel_status` | `{}` | Read mode, measured FPS, free RAM in bytes and the brightness limit. |
 | `panel_text` | `{"text":"HI","scroll":false,"font":"mini","color":"40E9BB"}` | Show a still greeting. Set `scroll` to true for a ticker. |
 | `panel_art` | `{"rows":[".R.R.","RRRRR",".RRR.","..R.."],"palette":{"R":"FF5420"}}` | Center a small heart. Dots are black. |
@@ -61,7 +62,7 @@ Clock and schedule advance from the supplied local time. Set the time again afte
 
 Slots 1 through 8 store RGB data. A 32 × 16 still occupies 1,544 bytes and a 64-frame animation occupies 98,312 bytes plus filesystem overhead. RGB excludes any separate white channel. Draw frequent updates in RAM. Reserve flash writes for media you want to keep.
 
-Use 2 to 64 frames at 40 to 2,000 ms each. Send `slot`, `index`, `count`, `ms`, `rgb` and optionally `block` with each call. Order pixels by row starting at the top left. At 32 × 16 each block is 128 pixels or 768 hex characters. The final block may be shorter on smaller panels. Alternatively, omit `block` for a complete frame. Keep the entire JSON-RPC request within 4,096 bytes.
+Use 2 to 64 frames at 40 to 2,000 ms each. Send `slot`, `index`, `count`, `ms`, `rgb` and optionally `block` with each call. Order pixels by row starting at the top left. At 32 × 16 each block is 128 pixels or 768 hex characters. The final block may be shorter on smaller panels. Prefer blocks for AI clients. Omit `block` for a complete frame only if the entire JSON-RPC body, including metadata, fits in 6,144 bytes. Check `panel_info.body_bytes` for the current limit. Reduce the request after HTTP 413. Check stored slots before retrying an interrupted upload.
 
 This Python example assumes a client function `call(name, arguments)` that raises on MCP errors. Slot 2 must be empty.
 

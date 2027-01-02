@@ -100,3 +100,33 @@ class LocalServerTests(TestCase):
                 idle.close()
                 server.shutdown()
                 worker.join(timeout=3)
+
+
+class RestartRelayTests(TestCase):
+    def test_signed_once_on_expert_path(self):
+        import studio
+        import threading
+        with studio.HTTPServer(("127.0.0.1",0),studio.Handler) as server, \
+             patch.object(studio,"HOST","127.0.0.1:"+str(server.server_port)):
+            server.panel=Mock()
+            server.panel.sign.return_value={"restarting":True}
+            worker=threading.Thread(target=server.serve_forever,daemon=True)
+            worker.start()
+            def send(origin):
+                conn=http.client.HTTPConnection(*server.server_address,timeout=2)
+                try:
+                    conn.request("POST","/admin/restart",body=b"",headers={"Origin":origin,"X-Studio":"1"})
+                    response=conn.getresponse()
+                    return response.status,response.read()
+                finally:
+                    conn.close()
+            try:
+                self.assertEqual(send("http://different.invalid")[0],403)
+                server.panel.sign.assert_not_called()
+                status,body=send("http://"+studio.HOST)
+                self.assertEqual(status,200)
+                self.assertEqual(body,b'{"restarting": true}')
+                server.panel.sign.assert_called_once_with("/admin/restart",b"")
+            finally:
+                server.shutdown()
+                worker.join()

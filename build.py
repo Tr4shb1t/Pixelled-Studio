@@ -14,9 +14,11 @@ versions=json.loads((root/"versions.json").read_text())
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--mpy-cross",default="mpy-cross")
 parser.add_argument("--pixelled",type=Path,required=True)
-parser.add_argument("--out",type=Path,default=Path("Pixelled-Studio-Setup-"+versions["setup"]+".html"))
+parser.add_argument("--out",type=Path,default=Path("Pixelled-Studio-Setup-"+versions["setup"]+("-"+versions["build"] if versions.get("build") else "")+".html"))
 parser.add_argument("--catalog",action="store_true",help="Stage public packages and register a tested version pair")
 args=parser.parse_args()
+if args.catalog and versions.get("build"):
+    sys.exit("Release candidates cannot be added to the stable catalogue")
 sys.path.insert(0,str(args.pixelled.resolve()))
 from pixelled import fonts, __version__
 if __version__!=versions["pixelled"]:
@@ -29,7 +31,7 @@ for path in ("web/template.html","pico/main.py","pico/plmcp.py","pico/plapp.py",
     if versions["studio"] not in read(path):
         sys.exit("Please update Studio version in "+path)
 html=read("web/template.html")
-for name in "editor.html mcp.html editor.js mcp.js extras.css animation.html animation.js animation.css led.js login.js password.js".split():
+for name in "diagnostics.html diagnostics.css diagnostics.js editor.html mcp.html editor.js mcp.js extras.css animation.html animation.js animation.css led.js login.js password.js".split():
     marker="@@"+name.upper().replace(".","_")+"@@"
     assert html.count(marker)==1
     html=html.replace(marker,read(("vendor/" if name=="password.js" else "web/")+name))
@@ -55,6 +57,11 @@ def add(name,data):
 add("Privat/web/studio.html",html.encode())
 for name in ["studio.py","mcp_local.py","test_pico.py","MCP.de.md","MCP.md"]:
     add("Privat/"+name,(root/name).read_bytes())
+add("Privat/test_mcp_3h.py",(root/"tools/test_mcp_3h_diagnose.py").read_bytes())
+add("Privat/test_mcp_gross.py",(root/"tools/test_mcp_gross.py").read_bytes())
+add("Privat/Farbtempo.py",(root/"examples/color_timing.py").read_bytes())
+add("Privat/Farbkontrolle.py",(root/"examples/color_check.py").read_bytes())
+add("Privat/Diagnose.md",(root/"docs/diagnostics-test.md").read_bytes())
 add("Pico/main.py",(root/"pico/main.py").read_bytes())
 add("LICENSE-MbedTLS.txt",(root/"vendor/mbedtls-LICENSE.txt").read_bytes())
 add("LICENSE-noble.txt",(root/"vendor/noble-LICENSE.txt").read_bytes())
@@ -66,7 +73,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for src in sorted((root/"pico").glob("pl*.py")):
         assert src.name!="plsettings.py"
         obj=Path(tmp)/(src.stem+".mpy")
-        subprocess.run([args.mpy_cross,"-s",src.name,"-o",str(obj),str(src)],check=True)
+        arch=["-march=armv6m"] if src.stem=="plcolor" else []
+        subprocess.run([args.mpy_cross,*arch,"-s",src.name,"-o",str(obj),str(src)],check=True)
         add("Pico/studio/"+obj.name,obj.read_bytes())
 def catalogue(folder):
     folder.mkdir(exist_ok=True,parents=True)

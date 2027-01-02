@@ -30,7 +30,7 @@ class Access(unittest.TestCase):
     def test_password(self):
         digest=hashlib.sha256(b"ef"*32).hexdigest()
         with patch.object(plhw,"ACCESS","pass"), patch.object(plhw,"USERHASH",digest):
-            for path in ("/admin/run","/admin/clear","/admin/limit","/admin/mcp","/api/challenge"):
+            for path in ("/admin/restart","/admin/run","/admin/clear","/admin/limit","/admin/mcp","/api/challenge"):
                 self.assertEqual(self.http.dispatch("POST",path,self.user,b"")[0],401)
             self.assertEqual(self.http.dispatch("GET","/api/challenge",self.user,b"")[0],401)
             self.assertEqual(self.http.dispatch("GET","/api/status",self.user,b"")[0],200)
@@ -52,7 +52,7 @@ class Access(unittest.TestCase):
             headers=[{b"authorization":b"Bearer "+s.encode()} for s in issued]
             self.assertEqual(call("GET","/api/status",headers[0],b"")[0],401)
             self.assertEqual(call("GET","/api/status",headers[1],b"")[0],200)
-            for path in ("/admin/maintenance","/api/session","/admin/run","/api/challenge"):
+            for path in ("/admin/restart","/admin/maintenance","/api/session","/admin/run","/api/challenge"):
                 self.assertEqual(call("POST",path,headers[1],b"")[0],401)
             self.assertEqual(call("POST","/api/logout",headers[1],b"")[0],200)
             self.assertEqual(call("GET","/api/status",headers[1],b"")[0],401)

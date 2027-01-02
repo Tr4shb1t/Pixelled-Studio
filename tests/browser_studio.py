@@ -27,6 +27,9 @@ if not (library / "_native.mpy").exists():
 else:
     for module in library.glob("*.mpy"):
         assert (pico / "pixelled" / module.name).read_bytes() == module.read_bytes()
+# The Unix interpreter cannot import ARMv6-M Viper code.
+(pico/"studio"/"plcolor.mpy").unlink()
+shutil.copyfile(Path(__file__).resolve().parents[1]/"pico"/"plcolor.py",pico/"studio"/"plcolor.py")
 with socket.socket() as sock:
     sock.bind(("127.0.0.1",0))
     port=sock.getsockname()[1]
@@ -169,11 +172,11 @@ with sync_playwright() as pw:
  p.click('#mcpAll')
  assert p.evaluate("toolIds.every(id=>document.getElementById(id).checked)")
  p.uncheck('#panel_off')
- assert p.evaluate("toolIds.filter(id=>document.getElementById(id).checked).length===27")
+ assert p.evaluate("toolIds.filter(id=>document.getElementById(id).checked).length===28")
  p.check('#panel_off')
  go('mcpSave')
  go('mcpTest')
- assert '28 Werkzeuge' in p.inner_text('#mcpNotice'),p.inner_text('#mcpNotice')
+ assert '29 Werkzeuge' in p.inner_text('#mcpNotice'),p.inner_text('#mcpNotice')
  test_pico.layers_demo(panel)
  assert panel.request("/api/status")["mode"]=="layers"
  snapshot=panel.rpc(studio.mcp_local.access(panel,studio.PRIVATE),"test~id","tools/call",

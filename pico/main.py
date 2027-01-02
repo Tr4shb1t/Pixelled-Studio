@@ -52,6 +52,7 @@ async def run():
             atomic("pl.expected", "1")
             machine.reset()
         raise
+    linked = False
     app.radio = plwifi.monitor(wlan, hotspot)
     http = Http(app, cfg.TOKEN, cfg.ADMIN)
     server = None
@@ -75,20 +76,32 @@ async def run():
             await asyncio.sleep_ms(650)
             atomic("pl.expected", "1")
             machine.reset()
-        if plwifi.ready(wlan, hotspot):
+        try:
+            ready = plwifi.ready(wlan, hotspot)
+        except OSError:
+            ready = False
+        if ready and not linked and not hotspot:
+            pm = plwifi.pm_none(wlan, True)
+            app.radio(True)
+            print("WLAN PM_NONE", "OK" if pm is True else "nicht bestaetigt")
+        linked = ready
+        app.diag.tick(now, ready, app.radio)
+        if ready:
             if server is None:
                 try:
                     server = await asyncio.start_server(http.client, "0.0.0.0", 80, 2)
                     if not slots.pending and getattr(cfg,"SHOW_IP",True) and not d.error and not d.callback and d.mode!="off":
                         addr=wlan.ifconfig()[0]
                         intro=(d.spec,addr,d.m.text_width(addr,font="mini"),now)
-                    print("Pixelled Studio 0.2.0 | http://" + wlan.ifconfig()[0], "| RAM", gc.mem_free(), "Bytes")
+                    print("Pixelled Studio 0.2.1 | http://" + wlan.ifconfig()[0], "| RAM", gc.mem_free(), "Bytes")
                 except OSError:
+                    app.diag.event("listen_error")
                     await asyncio.sleep_ms(500)
             retry = now
         elif not hotspot and time.ticks_diff(now, retry) > 20000:
             retry = now
             try:
+                app.diag.event("reconnect")
                 wlan.disconnect()
                 wlan.connect(cfg.SSID, cfg.PASSWORD)
             except OSError:
@@ -114,6 +127,7 @@ async def run():
         try:
             wait = 10 if intro else d.tick()
         except Exception as e:
+            app.diag.event("draw_error")
             d.fail(e)
             wait = 10
         await asyncio.sleep_ms(wait)

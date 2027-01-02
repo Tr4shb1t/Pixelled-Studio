@@ -83,11 +83,19 @@ function radioStatus(s){
  signal.hidden=!station;
  if(station)signal.dataset.level=n>=-55?4:n>=-67?3:n>=-78?2:1;
  $('radioText').textContent=info.mode==='ap'?'Hotspot'+(Number.isInteger(info.clients)?' · '+info.clients+' verbunden':''):station?'WLAN · '+n+' dBm':'';
+ $('restart').hidden=!admin||demo||typeof s.can_restart!=='boolean';
+ $('restart').disabled=!admin||demo||!s.can_restart||!!s.trial||!!s.maintenance||waiting;
+ $('restart').title=$('restart').disabled?'USB-Wartung oder Bibliotheksupdate zuerst beenden.':'Pico mit dem gespeicherten Startbild neu starten';
  $('maintenance').hidden=!admin;
  $('maintenance').dataset.armed=s.maintenance?'yes':'no';
  $('maintenance').textContent=s.maintenance?'USB-Wartung absagen':'USB-Wartung';
  $('maintenance').disabled=!admin||!!s.trial||waiting;
 }
+$('restart').onclick=()=>{
+ if(!admin||demo||!connected||busy||waiting||$('restart').disabled||$('restart').hidden)return;
+ if(queuedLevel!==null)return message('Helligkeit wird noch übertragen. Bitte kurz warten.',true);
+ if(confirm('Pico neu starten? Die aktuelle Anzeige endet und die Diagnose wird gelöscht. Das gespeicherte Startbild und die Einstellungen bleiben erhalten.'))request('/admin/restart','','Neustart')
+};
 $('maintenance').onclick=async()=>{
  if(!admin||!connected||busy||waiting)return;
  const cancel=$('maintenance').dataset.armed==='yes';

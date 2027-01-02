@@ -1,0 +1,20 @@
+#diag{margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:14px}
+#diag summary{cursor:pointer;font-weight:650;padding:16px 20px}
+#diagSummary{float:right;font-weight:400}
+.diagInner{border-top:1px solid var(--line);padding:20px}
+.diagInner .spread,.diagInner .tools{flex-wrap:wrap}
+.diagInner h2{margin:0}
+.diagInner h3{margin-top:20px}
+#diagStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+#diagStats div{background:var(--inset);padding:12px;border-radius:9px;font-size:13px;color:var(--muted)}
+#diagStats strong{display:block;color:var(--ink);font-size:16px}
+.diagTable{overflow-x:auto}
+#diag table{border-collapse:collapse;font:13px/1.6 ui-monospace,monospace;width:100%;text-align:right;white-space:nowrap}
+#diag td,#diag th{padding:7px;border-bottom:1px solid var(--line)}
+#diag th,#diag time{color:var(--muted);font-weight:500}
+#diag :is(td,th):nth-child(2){text-align:left}
+#diag td:nth-child(5){font-weight:bold}
+#diag .problem{color:var(--error)}
+#diagEvents{padding:0;list-style:none;font-size:14px}
+#diag time{font:13px/2 ui-monospace,monospace;margin-right:14px}
+@media(max-width:650px){#diagSummary{display:block;float:none;margin-top:4px}.diagInner{padding:12px}#diagStats{grid-template-columns:1fr 1fr}}

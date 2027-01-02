@@ -95,6 +95,7 @@ input::file-selector-button{color:var(--ink);background:var(--inset);padding:5px
 }
 @@EXTRAS_CSS@@
 @@ANIMATION_CSS@@
+@@DIAGNOSTICS_CSS@@
 #rememberLabel{display:block;margin:10px 0}
 #rememberLabel input{width:auto;vertical-align:middle;accent-color:var(--accent)}
 #rememberLabel small{display:block;font:12px/1.45 system-ui;margin-top:3px}
@@ -167,7 +168,8 @@ input::file-selector-button{color:var(--ink);background:var(--inset);padding:5px
  <div><small>Parallel Mix</small><strong id="mix"></strong></div>
  <label title="Alle 3 Sekunden aktualisieren"><input id="liveStats" type="checkbox"> Live</label>
 </section>
-<footer><div><b>Studio 0.2.0</b><div id="meta" class="muted"></div><small id="loginTimes"></small></div><div class="tools"><button id="maintenance" hidden disabled>USB-Wartung</button><button id="refresh">Status</button><button id="save">Aktive Anzeige als Startbild</button><button id="clear">Autostart löschen</button><button id="off" class="primary">Panel aus</button></div></footer>
+@@DIAGNOSTICS_HTML@@
+<footer><div><b>Studio 0.2.1</b><div id="meta" class="muted"></div><small id="loginTimes"></small></div><div class="tools"><button id="restart" hidden disabled>Pico neu starten</button><button id="maintenance" hidden disabled>USB-Wartung</button><button id="refresh">Status</button><button id="save">Aktive Anzeige als Startbild</button><button id="clear">Autostart löschen</button><button id="off" class="primary">Panel aus</button></div></footer>
 <dialog id="login"><form id="loginForm"><h2 id="loginTitle">Panel verbinden</h2><p id="loginHelp">Der Anzeigeschlüssel steht in <code>Privat/display.key</code>. Verwende die direkte HTTP-Verbindung nur im vertrauenswürdigen WLAN.</p><input type="password" id="token" maxlength="128" autocomplete="off" required placeholder="Anzeigeschlüssel" aria-label="Anzeigeschlüssel"><label id="rememberLabel" hidden><input type="checkbox" id="remember"> Angemeldet bleiben<br><small>Auf diesem Gerät bis zu 12 Stunden, längstens bis zum Pico-Neustart. Nur auf privaten Geräten.</small></label>
 <div role="status" id="loginProgress" hidden></div>
 <button class="wide primary" id="loginGo">Verbinden</button><button type="button" class="ghost wide" id="close">Schließen</button></form></dialog>
@@ -274,7 +276,7 @@ function showLevel(s){
  $('limitButton').disabled=!!s.trial;
  const reason=s.mode==='off'?' · Panel aus':s.applied<s.brightness?' · Python-Limit':'';
  $('supply').textContent=(demo?'Vorschau ':'Ausgabe ')+s.applied+' / 255'+reason;
- $('limitInfo').textContent='Manuelles Limit '+s.limit+' / 255';
+ $('limitInfo').textContent='Manuelles Limit '+s.limit+' / 255'+(s.color_profile==='gamma18-sat110'?' · Gamma 1,8 · Sättigung 110 %':'');
  $('levelNote').textContent=demo?'Offline · nur zum Ausprobieren':s.pending_save?'Wird nach 3 Sekunden gespeichert …':'Wirkt sofort · für alle Anzeigen';
  clearTimeout(saveTimer);
  if(s.pending_save)saveTimer=setTimeout(()=>{if(!busy&&!waiting&&queuedLevel===null&&connected&&!$('limitConfig').open)request('/api/status')},3500);
@@ -316,10 +318,12 @@ $('limitForm').onsubmit=e=>{
 @@EDITOR_JS@@
 @@LED_JS@@
 @@LOGIN_JS@@
+@@DIAGNOSTICS_JS@@
 @@MCP_JS@@
 @@ANIMATION_JS@@
 let sampleTimer,metricRevision=0,metricRead=null;
 function metrics(s){
+ diagSummary(s);
  $('save').hidden=['layers','play','transition','playlist','schedule'].includes(s.mode);
  $('metrics').hidden=typeof s.frame_ms!=='number';
  $('rate').textContent=s.fps==null?'Messung …':s.frame_ms===0?'Standbild':s.fps.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' FPS';
@@ -382,9 +386,9 @@ function updateStatus(s){
 async function request(path,data,info=''){
  if(demo){message('Offline-Vorschau. Öffne das Studio über den Pico oder studio.py, um zu senden.');return}
  if(!admin&&!token){openLogin();return}
- if(busy)return;
+ if(busy||(waiting&&path!=='/api/status'))return;
  busy=true;let h={'X-Studio':'1'};
- for(let id of ['send','install','run','off','save','clear','base','confirm','reject'])$(id).disabled=true;if(!admin)h.Authorization='Bearer '+token;
+ for(let id of ['restart','send','install','run','off','save','clear','base','confirm','reject'])$(id).disabled=true;if(!admin)h.Authorization='Bearer '+token;
  if(info)message('Übertragung läuft …');
  try{
  await finishSample();
@@ -394,9 +398,24 @@ async function request(path,data,info=''){
   token='';clearSession();throw Error(access==='pass'?'Passwort prüfen oder Sitzung erneut starten.':'Anzeigeschlüssel prüfen.');
  }
  if(!r.ok)throw Error(s.error||r.status);
- if(s.restarting){$('metrics').hidden=true;++metricRevision;$('limitButton').disabled=true;$('level').disabled=true;waiting=true;expires=Date.now()+145000;message('Pico startet neu …');$('trial').hidden=true;return}
+ if(s.restarting){
+  if(waiting&&Date.now()>expires)throw Error('Zeitüberschreitung');
+  if(!waiting)expires=Date.now()+145000;
+  connected=false;waiting=true;
+  $('connect').textContent='Neustart …';$('connect').classList.remove('ok');
+  $('maintenance').disabled=true;$('metrics').hidden=true;diagSummary({});++metricRevision;
+  $('limitButton').disabled=true;$('level').disabled=true;$('trial').hidden=true;
+  message('Pico startet neu … Studio verbindet sich automatisch.');return
+ }
  updateStatus(s);if(!s.error)message(info||'Panel erreichbar.')
- }catch(e){if(waiting&&Date.now()>expires){waiting=false;message('Pico nicht erreichbar. IP-Adresse prüfen und Status abrufen.',true);return}if(!waiting){$('level').disabled=true;$('limitButton').disabled=true;message(e.message,true);$('connect').textContent='Erneut verbinden';$('connect').classList.remove('ok');connected=false;$('metrics').hidden=true;++metricRevision}}
+ }catch(e){
+  if(waiting&&Date.now()<=expires)return;
+  message(waiting?'Pico nicht erreichbar. IP-Adresse prüfen und Status abrufen.':e.message,true);
+  waiting=false;connected=false;
+  $('level').disabled=true;$('limitButton').disabled=true;$('maintenance').disabled=true;
+  $('connect').textContent='Erneut verbinden';$('connect').classList.remove('ok');
+  $('metrics').hidden=true;diagSummary({});++metricRevision
+ }
  finally{busy=false;
  for(let id of ['send','off'])$(id).disabled=waiting;
  for(let id of ['install','run','save','clear','base'])$(id).disabled=!admin||waiting||!$('trial').hidden;

@@ -37,7 +37,7 @@ async function generate(c){
  const hash=c.mcpkey?await digest(c.mcpkey):'';
  if(writeMcp)files['Pico/pl.mcp']=JSON.stringify({enabled:c.mcp,tools:c.tools,digest:hash});
  files['Privat/device.json']=JSON.stringify(c,null,2);
- files['Privat/versions.json']=JSON.stringify({setup:bundled.setup,studio:selected.studio,pixelled:selected.pixelled,libraryIncluded:withLibrary()},null,2);
+ files['Privat/versions.json']=JSON.stringify({setup:bundled.setup,studio:selected.studio,build:selected.build,pixelled:selected.pixelled,libraryIncluded:withLibrary()},null,2);
  for(const name of ['display','admin'])files['Privat/'+name+'.key']=name==='admin'?c.admin:c.token;
  if(c.mcpkey){
   files['Privat/mcp-'+hash.slice(0,16)+'.key']=c.mcpkey;
@@ -47,7 +47,7 @@ async function generate(c){
  if(hot)files['Privat/Hotspot.html']=hotspotCard(c);
  const ip=c.ip||'PICO-IP';
  files['LICENSE-Studio.txt']=@@STUDIO_LICENSE@@;
- files['START.txt']=[ 'Pixelled Studio '+selected.studio+'   |   '+label()+'   |   '+extent(c)+'   |   GP'+c.pin,
+ files['START.txt']=[ 'Pixelled Studio '+selected.studio+buildLabel(selected)+'   |   '+label()+'   |   '+extent(c)+'   |   GP'+c.pin,
  '',
  'Dieses ZIP ist privat. Es enthält WLAN-Zugang und geheime Schlüssel im Klartext.',
  'Nur lokal aufbewahren. Nicht teilen, in Git übernehmen oder per E-Mail verschicken.',
@@ -58,7 +58,7 @@ async function generate(c){
  '   Nur bei abgeschalteter Versorgung umstecken. Bestehende eigene Stromversorgung beachten.',
  '   https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf (Powering Pico W)',
  '2. Raspberry Pi Pico W mit MicroPython 1.29.0 in Thonny verbinden. Programm stoppen.',
- withLibrary()?'   Pixelled '+selected.pixelled+' ist für den Basis-Slot enthalten.':'   Die bisherige Bibliothek bleibt aktiv. Studio 0.2.0 startet auch mit Pixelled 1.1.0.',
+ withLibrary()?'   Pixelled '+selected.pixelled+' ist für den Basis-Slot enthalten.':'   Die bisherige Bibliothek bleibt aktiv. Studio '+selected.studio+buildLabel(selected)+' startet auch mit Pixelled 1.1.0.',
  '   Den INHALT von Pico mit allen Unterordnern ins Hauptverzeichnis hochladen.',
  '   Zuerst studio und ggf. pixelled samt Dateien, dann die übrigen Dateien, zuletzt main.py.',
  '   Keine anderen Dateien löschen. Bei bisheriger HTTPS-Version bleiben die alten TLS-Dateien ungenutzt.',
@@ -76,9 +76,10 @@ async function generate(c){
  '   Im Expertenmodus ist voller Gerätezugriff einschließlich WLAN-Daten möglich.',
  fresh?'':'   Bei älterer aktiver Bibliothek unter Bibliothek die Datei Privat/Pixelled-'+selected.pixelled+'-Pico-W.zip testen.',
  fresh?'':'   Nach dem Neustart innerhalb von 120 Sekunden bestätigen, sonst wird der Test verworfen.',
+ files['Privat/Diagnose.md']?'   Farbvergleich, Messung, MCP- und WLAN-Tests für 32 × 16 RGB siehe Privat/Diagnose.md.':'',
  '5. MCP mit Strata oder Bionic',
  hot?'   Den Rechner mit dem Hotspot verbinden und http://192.168.4.1/mcp als URL verwenden.':'   Die Adresse im MCP-Client muss mit der aktuellen Pico-IP übereinstimmen.',
- c.preserve?'   Vorhandene MCP-Freigaben bleiben auf dem Pico. Bisherige private/mcp-*.key nach Privat kopieren.':
+ c.preserve?'   Vorhandene MCP-Freigaben bleiben auf dem Pico. Bisherige Privat/mcp-*.key nach Privat kopieren.':
  c.mcp?'   Privat/strata.json enthält einen geheimen Zugang. IP prüfen und den Eintrag lokal in Strata übernehmen.':'   Bei der Einrichtung war kein KI-Zugang aktiviert.',
  '   Bionic als Webadresse einrichten. Als Zugriffstoken nur den MCP-Schlüssel einfügen, ohne Bearer und ohne zusätzlichen Authorization-Header.',
  '   Nur das Status-Werkzeug zum ersten Test verwenden. Live-Einstellungen im Expertenmodus prüfen.',
@@ -95,7 +96,7 @@ function label(){return {new:'Neuinstallation',edit:'Einrichtung bearbeiten',upd
 function review(c){
  const update=mode==='update';
  $('purpose').textContent=update?'main.py, studio/, studio.gz'+(withLibrary()?' und pixelled/':'')+' auf dem Pico ersetzen. Die Einstellungen bleiben erhalten.':'Das ZIP enthält die Pico-Dateien und einen privaten Ordner für deinen Rechner.';
- entries('review',[['Paket',label()],['Studio',selected.studio],['Pixelled',selected.pixelled+(withLibrary()?' · enthalten':' · WLAN-Test im Ordner Privat')],['Gerät',c.host],['Panel',extent(c)+' · GP'+c.pin+' · '+(c.bpp===4?'RGBW':'RGB')],
+ entries('review',[['Paket',label()],['Studio',selected.studio+buildLabel(selected)],['Pixelled',selected.pixelled+(withLibrary()?' · enthalten':' · WLAN-Test im Ordner Privat')],['Gerät',c.host],['Panel',extent(c)+' · GP'+c.pin+' · '+(c.bpp===4?'RGBW':'RGB')],
  ['Betriebsart',c.netMode==='ap'?'Pico-Hotspot':'Heimnetz'],['WLAN',c.ssid],...(c.netMode==='ap'?[['Studio',apURL]]:[]),['Helligkeitsgrenze',update||base&&c.limit===base.limit?'Bleibt erhalten':c.limit+' / 255'],
  ['Benutzer',({key:'Anzeigeschlüssel',pass:'Studio-Passwort',locked:'Gesperrt'})[c.access]],
  ['KI-Zugriff',update||!changedMcp(c)?'Bleibt auf dem Pico':c.mcp?c.tools.length+' Werkzeuge':'Aus'],
@@ -153,7 +154,7 @@ $('next').onclick=async()=>{
   const blob=await generate(c);
   url=URL.createObjectURL(blob);
   const kind={new:'Install',edit:'Config',update:'Update'}[mode];
-  const a=$('again');a.href=url;a.download='Pixelled-Studio-'+kind+'-'+selected.studio+'.zip';
+  const a=$('again');a.href=url;a.download='Pixelled-Studio-'+kind+'-'+selected.studio+buildLabel(selected,'-')+'.zip';
   $('fileName').textContent=a.download+' · '+Math.ceil(blob.size/1024)+' KiB';
   go(5);a.click();
  }catch(e){error(e.message||'Paket konnte nicht erstellt werden.');if(step===4)$('next').textContent='ZIP erstellen'}

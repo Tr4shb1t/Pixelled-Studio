@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import zipfile,json,os,ast,hashlib,gzip,sys
 import tempfile,subprocess
-url=(Path(sys.argv[1]) if len(sys.argv)>1 else Path('Pixelled-Studio-Setup-0.2.0.html')).resolve(strict=True).as_uri()
+url=(Path(sys.argv[1]) if len(sys.argv)>1 else Path('Pixelled-Studio-Setup-0.2.1.html')).resolve(strict=True).as_uri()
 root=Path(__file__).resolve().parents[1]
 record=json.loads((root/'dist/updates/stable.json').read_bytes())['releases'][0]
 import base64
@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
   with p.expect_download() as e:nxt()
   kind={'new':'Install','mobile':'Install','update':'Update','old':'Update',
         'apupdate':'Update','edit':'Config','ap':'Config','back':'Config'}[name]
-  expected=f'Pixelled-Studio-{kind}-0.2.0.zip'
+  expected=f'Pixelled-Studio-{kind}-0.2.1.zip'
   assert e.value.suggested_filename==expected, e.value.suggested_filename
   assert p.get_attribute('#again','download')==expected
   assert p.inner_text('#fileName').startswith(expected+' · ')
@@ -37,8 +37,16 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as pw:
   z=zipfile.ZipFile('tmp/'+name+'.zip')
   assert z.testzip() is None
   assert z.read('Pico/studio/plhttp.mpy')==expected_http
+  assert 'Pico/studio/pldiag.mpy' in z.namelist()
+  assert z.read('Pico/studio/plcolor.mpy')[:3]==bytes([77,6,19])
+  assert z.read('Privat/Farbtempo.py')==(root/'examples/color_timing.py').read_bytes()
+  assert z.read('Privat/Farbkontrolle.py')==(root/'examples/color_check.py').read_bytes()
   assert z.read('LICENSE-Studio.txt')==(root/'LICENSE').read_bytes()
   studio=json.loads(z.read('Privat/versions.json'))['studio']
+  assert json.loads(z.read('Privat/versions.json')).get('build') is None
+  assert z.read('Privat/test_mcp_3h.py')==(root/'tools/test_mcp_3h_diagnose.py').read_bytes()
+  assert z.read('Privat/test_mcp_gross.py')==(root/'tools/test_mcp_gross.py').read_bytes()
+  assert z.read('Privat/Diagnose.md')==(root/'docs/diagnostics-test.md').read_bytes()
   assert ('Pixelled Studio '+studio+' | http://').encode() in z.read('Pico/main.py')
   assert gzip.decompress(z.read('Pico/studio.gz'))==z.read('Privat/web/studio.html')
   print(name,len(z.namelist()),z.getinfo('Pico/studio.gz').file_size)

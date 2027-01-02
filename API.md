@@ -18,7 +18,7 @@ curl -H "Authorization: Bearer $DISPLAY_KEY" -H "Content-Type: application/json"
 unset DISPLAY_KEY
 ```
 
-The root page is public. Display calls accept a display key or, in password mode, a password-derived token or active session. Locked mode disables direct display operations. Send JSON with Content-Length. The header limit is 2048 bytes and the body limit is 4096 bytes including the MCP envelope. One request runs and up to two wait. The eight-second timeout includes queueing. On overload respect HTTP 503 and Retry-After. Check input for 400 and credentials for 401.
+The root page is public. Display calls accept a display key or, in password mode, a password-derived token or active session. Locked mode disables direct display operations. Send JSON with Content-Length. The header limit is 2048 bytes and the body limit is 4096 bytes for the Studio API. Only `POST /mcp` allows 6144 bytes including the JSON-RPC envelope and metadata. Up to three connections can send headers concurrently. Once headers are complete, body reads, dispatch and response writes share a single lock. A slow body can still delay subsequent requests. The eight-second timeout includes queueing. On overload respect HTTP 503 and Retry-After. Check input for 400 and credentials for 401.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -83,7 +83,7 @@ The Pico supports JSON responses to POST, with HTTP 202 for accepted notificatio
 | `panel_stop` | `{}` pauses. `{"resume":true}` resumes. |
 | `panel_speed` | `{"ms":140}` |
 
-The [MCP guide](MCP.md) includes examples for all 28 tools and explains layers, storage slots and schedules. Pause and speed controls apply to the original animations and effects.
+The [MCP guide](MCP.md) includes examples for all 29 tools and explains layers, storage slots and schedules. Pause and speed controls apply to the original animations and effects.
 
 Use the separate brightness tool. Tools cannot execute Python, change the maximum, save startup content, update libraries or manage credentials.
 
@@ -97,6 +97,7 @@ See [Panel.sign and Panel.upload](studio.py). Each POST needs a fresh challenge.
 
 | POST path on the Pico | Body or action |
 |---|---|
+| `/admin/restart` | Signed POST with an empty body. When `can_restart` is true, the Pico replies with `{"restarting":true}` and restarts in the same slot. A pending USB maintenance boot, library upload or trial blocks the restart. |
 | `/admin/maintenance` | Empty body schedules one paused boot. Send `cancel` to revoke. |
 | `/admin/mcp` | Enable or disable, select tools and optionally supply a replacement key digest. |
 | `/admin/limit` | `{"limit":32}` sets the manual cap from 1 to 255. |
@@ -107,7 +108,7 @@ See [Panel.sign and Panel.upload](studio.py). Each POST needs a fresh challenge.
 | `/admin/chunk/<name>/<offset>` | Up to 3072 bytes for an allowed module. |
 | `/admin/launch`, `/admin/confirm`, `/admin/fallback` | Start trial, accept trial or reject it. Outside a trial fallback selects the base library. |
 
-## Performance in Studio 0.2.0
+## Performance since Studio 0.2.0
 
 `GET /api/status` and `panel_status` expose the same performance fields. Send this example to `/api/scene` or omit `mode` and call `panel_effect`.
 
@@ -124,3 +125,29 @@ See [Panel.sign and Panel.upload](studio.py). Each POST needs a fresh challenge.
 | `free` | Current free heap in bytes. |
 
 The same 16 ms minimum applies to scrolling, LED programs, expert callbacks and `panel_speed`. After changing speed allow at least one second and two frame intervals for a fresh reading.
+
+## Diagnostics since 0.2.1
+
+In 0.2.1, `/api/status` and `panel_status` report `build: null` for the stable release. In station mode, API status and diagnostics include the readback `wifi.pm_none`. True means power saving is disabled, false means enabled and null means unknown. Studio requests the setting on each connection. This field is absent in AP mode.
+
+`GET /api/diagnostics` requires display access. Expert mode signs `POST /admin/diagnostics`. MCP requires a separate grant for `panel_diagnostics`. Status includes application uptime in `uptime_s`.
+
+Schema 1 includes ten completed requests in `recent` (oldest first), the slowest in `worst` and ten `events` (uptime in seconds, kind, value). See `columns` for row order. Timings start at HTTP handler entry and cover explicit garbage collection, header and body reads, queueing for the shared lock, processing and writing through the last drain including JSON encoding. A read timeout marked `idle` means no data was read. A read timeout marked `header` means the header was incomplete. TCP setup and client receipt are outside the measurement. HTTP 0 means no response code was set. Rejections and MCP errors count. Successful diagnostics and challenge reads are excluded.
+
+The main loop checks Wi-Fi readiness. In hotspot mode this means an active access point with an IP. Signal or client count and free RAM are sampled about every five seconds. `max_loop_ms` includes intentional waits. Records live only in RAM until restart and contain no addresses, keys, request text or images.
+
+The `X-Pixelled-Trace` response header matches successful API and MCP data responses to `seq` within one boot.
+
+Studio includes a trace ID and the JSON field `limit_B` with HTTP 413. For declared lengths up to 12,288 bytes the Pico discards the remaining body in chunks of at most 512 bytes for up to two seconds, subject to the overall deadline. Larger or incomplete requests can still lose the error response. Rejected calls never reach tool dispatch.
+
+`snapshot_tx` starts as `null`. It records the latest snapshot response with trace number `seq`, HTTP body size `body_B`, bytes counted after successful local `drain()` calls in `drained_B` and attempted write count `writes`. Both sizes include the JSON-RPC envelope and exclude HTTP headers. Possible `state` values are `writing`, `drained`, `closed`, `failed` and `close_error`. Even `closed` only confirms local completion. Clients must verify receipt independently.
+
+`min_mode` and `min_effect` describe the active display at the lowest free RAM sample since boot. For frame animations, `min_frames` and `min_cached` record the frame count and RGB cache flag. Otherwise they are `null`. The `min_at` format is unchanged. The previous scene may still be active while reading a replacement. This context does not establish causality.
+
+`early_gc` counts additional main-loop collections below 12 KiB free, at most once every two seconds. `ram_min_B.early_gc` samples immediately afterwards and `ram_min_B.snapshot` after the local snapshot write.
+
+`rejected_413` counts size rejections. `last_413` includes `body_B` (declared length), `received_B` and `drain` (ok, timeout, closed, limit). `last_fault` records the latest transport, memory or overload fault. `ram_min_B` adds per-stage minima to the periodic samples. `min_at` records uptime, stage, request kind and sequence number at the overall minimum. Pre-GC samples can include reclaimable objects. Compare `post_gc` and `body_gc` for the same scene.
+
+## Output color profile
+
+`/api/status` and `panel_status` report `color_profile` as `gamma18-sat110` or `linear`. Studio defaults to **gamma 1.8 and 110% saturation** on RGB panels running Pixelled 1.2.0. Studio corrects the output after layer blending and before global brightness. The preview, saved scenes and MCP snapshots retain their original RGB values. RGBW panels and Pixelled 1.1.0 keep linear output. Send ordinary RGB values. Studio multiplies HSV saturation by 1.10, clamps it to 100%, then applies `round(255 × (channel / 255)^1.8)` per channel with half-up rounding. `panel_snapshot` returns values before correction and global brightness.

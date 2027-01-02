@@ -1,29 +1,29 @@
-## Pixelled Studio 0.2.0
+## Pixelled Studio 0.2.1
 
-[**Download setup · Einrichtungsassistent**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.0/Pixelled-Studio-Setup-0.2.0.html) · [English guide](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.0/README.md) · [Deutsche Anleitung](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.0/README.de.md)
+[**Download setup · Einrichtungsassistent**](https://github.com/Tr4shb1t/Pixelled-Studio/releases/download/v0.2.1/Pixelled-Studio-Setup-0.2.1.html) · [English guide](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.1/README.md) · [Deutsche Anleitung](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.1/README.de.md)
 
 ### English
 
-Use a Raspberry Pi Pico W to run a Wi-Fi pixel editor, scrolling text, animations and a local MCP endpoint. Install MicroPython 1.29.0 separately. **Download just the HTML file** and open it locally. It includes Pixelled 1.2.0 and works offline. The interface is in German.
+Download **Pixelled-Studio-Setup-0.2.1.html** and open it locally. The offline wizard includes Pixelled 1.2.0 for the Raspberry Pi Pico W. Install MicroPython 1.29.0 separately. The wizard and Studio interface are in German.
 
-- [28 MCP tools with examples](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.0/MCP.md) now cover overlays, drawing, image readback, storage, playlists and daily schedules. The client supplies weather readings and local time. New permissions stay off on upgrade.
-- The first animation after boot can reuse memory from the previous scene. Live status reads time out in the background. In our 32 × 16 RGB Pico W test, **Nachtflug** ran at roughly 59–60 FPS with Live enabled.
-- Choose home Wi-Fi or a password-protected hotspot. Copy the generated Pico files via USB before using the browser.
-- Try the 60 FPS target and check the measured rate, Viper, parallel mixing and free RAM in Studio or via `panel_status`. Actual frame rates depend on the scene and hardware.
-- From Studio 0.1.2, download the new wizard, back up the board and private folder, keep the base library and update Studio over USB first. Then try the included library ZIP from the new private folder over Wi-Fi. Confirm within 120 seconds after checking the display.
-- Keep generated ZIPs private. HTTP is unencrypted. Use a trusted network and a conservative brightness limit. There is no automatic current limiting.
+- Inspect recent requests, Wi-Fi events, transfer times and free memory in **Diagnose**. Export JSON before restarting. Expert mode can restart the Pico and reconnect automatically.
+- The new `panel_diagnostics` tool has its own permission, bringing the total to 29. MCP accepts up to 6,144 bytes of JSON including metadata. The Studio API limit remains 4,096 bytes.
+- RGB output with Pixelled 1.2.0 uses gamma 1.8 and 110% saturation by default. Snapshots and stored images retain their original colors.
+- In station mode the Pico requests `PM_NONE` to reduce Wi-Fi latency. This may increase power use. Hotspot settings stay unchanged.
 
-[Upgrade instructions and changelog](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.0/CHANGELOG.md) · [HTTP and MCP](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.0/API.md)
+**Updating from 0.2.0 or RC5.** Back up the board and private files. Choose **Update vorbereiten** and import your current `Privat/device.json` or personal ZIP. Keep the existing library. Follow `START.txt` and copy the contents of `Pico/` over USB, with `main.py` last. Restart and use the new `Privat` folder on your computer. Keep the generated ZIP private. Use Studio only on a trusted network because HTTP is unencrypted.
+
+**Hardware test and known limitation.** On a Pico W with a 32 × 16 RGB display, RC5 passed a separate 120-snapshot check. In a three-hour Wi-Fi test, 175 of 180 rounds completed without a timeout. All 72 animation commands succeeded. Two snapshot requests, one weather request and two status reads timed out at the client. Both follow-up snapshots matched pixel for pixel. Each next scheduled round succeeded. The Pico reported no link loss and the test detected no restart. The cause remains open. A completed local write cannot confirm delivery to the client. [Reproduce the checks](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.1/docs/diagnostics-test.md#english).
 
 ### Deutsch
 
-Der Raspberry Pi Pico W steuert Pixelbilder, Laufschrift und Animationen über WLAN und stellt einen lokalen MCP-Server bereit. Installiere MicroPython 1.29.0 separat. **Lade nur die HTML-Datei herunter** und öffne sie lokal. Sie enthält Pixelled 1.2.0 und funktioniert offline.
+Lade **Pixelled-Studio-Setup-0.2.1.html** herunter und öffne die Datei lokal. Der Offline-Assistent enthält Pixelled 1.2.0 für den Raspberry Pi Pico W. Installiere MicroPython 1.29.0 separat.
 
-- [28 MCP-Werkzeuge mit Beispielen](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.0/MCP.de.md) unterstützen unter anderem Ebenen, Zeichnen, Bildabfragen, Motivspeicher, Wiedergabelisten und tägliche Zeitpläne. Der Client liefert Wetterdaten und Ortszeit. Neue Rechte bleiben beim Update aus.
-- Die erste Animation nach dem Start kann Speicher der vorherigen Szene nutzen. Live-Abfragen laufen mit Zeitlimit im Hintergrund. Auf dem Pico W mit 32 × 16 RGB-Pixeln erreichte **Nachtflug** im Test rund 59–60 FPS bei aktivierter Live-Anzeige.
-- Heimnetz oder geschützten Hotspot auswählen. Die erzeugten Pico-Dateien vor der ersten Nutzung per USB übertragen.
-- Das Ziel von 60 FPS ausprobieren und Bildrate, Viper, Parallel Mix und freien RAM im Studio oder über `panel_status` prüfen. Die tatsächliche Bildrate hängt von Szene und Hardware ab.
-- Beim Wechsel von Studio 0.1.2 den neuen Assistenten herunterladen, Board und privaten Ordner sichern. Zuerst Studio über USB aktualisieren und die Basis-Bibliothek behalten. Dann das Bibliotheks-ZIP aus dem neuen privaten Ordner über WLAN testen. Nach der Prüfung innerhalb von 120 Sekunden bestätigen.
-- Erzeugte ZIPs privat aufbewahren. HTTP ist unverschlüsselt. Verwende ein vertrauenswürdiges Netz und eine niedrige Helligkeitsgrenze. Es gibt keine automatische Strombegrenzung.
+- Unter **Diagnose** findest du die letzten Anfragen, WLAN-Ereignisse, Übertragungszeiten und den freien Speicher. Speichere die Daten vor einem Neustart als JSON. Im Expertenmodus kannst du den Pico neu starten. Studio stellt die Verbindung automatisch wieder her.
+- Für `panel_diagnostics` gibt es eine eigene Freigabe. Damit stehen 29 MCP-Werkzeuge zur Verfügung. MCP akzeptiert bis zu 6.144 Byte JSON einschließlich Metadaten. Für die Studio-API gelten weiterhin 4.096 Byte.
+- Die RGB-Ausgabe mit Pixelled 1.2.0 verwendet standardmäßig Gamma 1,8 und 110 % Sättigung. Snapshots und gespeicherte Bilder behalten ihre Originalfarben.
+- Als WLAN-Client fordert der Pico für kürzere Antwortzeiten `PM_NONE` an. Das kann den Stromverbrauch erhöhen. Die Hotspot-Einstellungen bleiben unverändert.
 
-[Update-Anleitung und Änderungen](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.0/CHANGELOG.de.md) · [HTTP und MCP](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.0/API.de.md)
+**Update von 0.2.0 oder RC5.** Sichere Board und private Dateien. Wähle **Update vorbereiten** und importiere deine aktuelle `Privat/device.json` oder dein persönliches ZIP. Lass die vorhandene Bibliothek installiert. Übertrage nach `START.txt` den Inhalt von `Pico/` über USB, zuletzt `main.py`. Starte den Pico neu und verwende am Rechner den neuen Ordner `Privat`. Bewahre das erzeugte ZIP privat auf. Nutze Studio nur im vertrauten Netzwerk, da HTTP unverschlüsselt ist.
+
+**Hardwaretest und bekannte Einschränkung.** Auf einem Pico W mit 32 × 16 Pixeln im RGB-Modus bestand RC5 einen separaten Test mit 120 Bildabfragen. Im dreistündigen WLAN-Test liefen 175 von 180 Runden ohne Zeitüberschreitung durch. Alle 72 Animationsbefehle waren erfolgreich. Bei zwei Bildabfragen, einem Wetterbefehl und zwei Statusabfragen lief das Zeitlimit am Rechner ab. Beide Kontrollbilder stimmten pixelgenau. Die jeweils nächste geplante Runde gelang. Der Pico meldete keinen WLAN-Abbruch und der Test erkannte keinen Neustart. Die Ursache bleibt offen. Der Abschluss eines lokalen Schreibvorgangs bestätigt den Empfang beim Client nicht. [Tests wiederholen](https://github.com/Tr4shb1t/Pixelled-Studio/blob/v0.2.1/docs/diagnostics-test.md#deutsch).

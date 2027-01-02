@@ -2,6 +2,20 @@
 
 [English](CHANGELOG.md) · **Deutsch** · [Startseite](README.de.md)
 
+## 0.2.1
+
+- Im Expertenmodus startet **Pico neu starten** den Pico nach Bestätigung mit dem bisherigen Bibliotheks-Slot neu. Speichere die Diagnose vorher als JSON. Die neue Messung beginnt bei null. Das RAM-Minimum zeigt jetzt auch den Anzeigemodus, bei Effekten den Effektnamen und bei Animationen die Bildanzahl und den Zustand des RGB-Caches.
+- Bei RGB-Panels mit Pixelled 1.2.0 gilt standardmäßig **Gamma 1,8 und Sättigung 110 %**. Studio korrigiert die Farben nach dem Mischen der Ebenen und vor der globalen Helligkeit. Vorschau, gespeicherte Motive und MCP-Snapshots behalten ihre ursprünglichen RGB-Werte. Bei RGBW und Pixelled 1.1.0 bleibt die Ausgabe linear.
+- Der Pico liefert `panel_snapshot` mit exakter HTTP-Länge und möglichst einem Schreibvorgang. Bei knappem Speicher kann er das Bild in Teilen übergeben.
+- Die Diagnose erfasst die lokale Übergabe und zählt frühzeitige Speicherbereinigungen. Der Mac vergleicht 120 Bilder mit den zugehörigen Übertragungsdaten.
+- MCP akzeptiert 6144 Byte einschließlich Metadaten. Für die Studio-API gelten weiterhin 4096 Byte.
+- Bei Übergröße verwirft der Pico ausstehende Daten innerhalb fester Grenzen und sendet HTTP 413 samt JSON in einem Schreibvorgang.
+- Die Diagnose zeigt RAM-Minima nach Phase, die letzte Größenablehnung und Verbindungsfehler. Der neue macOS-Test prüft Grenzwerte, Animationen und Uploads.
+- Die Diagnose in Studio und das separat freigebbare MCP-Werkzeug `panel_diagnostics` zeigen die letzten zehn Anfragen und Ereignisse aus dem RAM.
+- Wenn eine vorab geöffnete Verbindung auf HTTP-Kopfzeilen wartet, kann der Pico andere Anfragen bearbeiten.
+- Im WLAN-Clientmodus fordert der Pico bei jeder Verbindung `PM_NONE` an. Status und Diagnose zeigen den ausgelesenen Zustand. Der Hotspot bleibt unverändert.
+- Der Assistent liefert den dreistündigen WLAN-Test für macOS im Ordner Privat mit. Die MCP-Startpause bleibt bei 40 ms.
+
 ## 0.2.0
 
 - Der Assistent liefert Pixelled 1.2.0 mit dem Modul `_native.mpy`. Bei einem Update liegt das separate Bibliotheks-ZIP im Ordner `Privat`.

@@ -2,7 +2,8 @@
 import binascii
 import hashlib
 import json
-from plhw import W, H
+import gc
+from plhw import W, H, MCP_BODY
 from plstore import atomic, read
 
 TOOLS = ("panel_status", "panel_text", "panel_art", "panel_brightness", "panel_off",
@@ -10,11 +11,11 @@ TOOLS = ("panel_status", "panel_text", "panel_art", "panel_brightness", "panel_o
 EXTRA = ("panel_info","panel_snapshot","panel_canvas","panel_draw","panel_gradient",
          "panel_shift","panel_program","panel_layers","panel_ticker","panel_sprite",
          "panel_clock","panel_weather","panel_progress","panel_store","panel_upload",
-         "panel_play","panel_playlist","panel_transition","panel_schedule")
+         "panel_play","panel_playlist","panel_transition","panel_schedule","panel_diagnostics")
 TOOLS += EXTRA
 VERSIONS = ("2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26")
 META = "io.modelcontextprotocol/"
-INFO = {"name":"pixelled-studio", "version":"0.2.0"}
+INFO = {"name":"pixelled-studio", "version":"0.2.1"}
 
 
 def check(condition, msg="Invalid arguments"):
@@ -61,7 +62,7 @@ def schema(name):
             fields["palette"]={"type":"object","maxProperties":32,
                                "additionalProperties":{"type":"string","pattern":"^[0-9a-fA-F]{6}$"}}
             if name=="panel_animation":
-                desc='Play centered frames on %dx%d. Each frame has equal width rows. Single ASCII symbols, . black. Example frames [["R.."],[".R."],["..R"]], palette {"R":"ff3045"}. ms per frame, loop defaults true. Keep JSON under 3400 bytes.' % (W,H)
+                desc='Play centered frames on %dx%d. Each frame has equal width rows. Single ASCII symbols, . black. Example frames [["R.."],[".R."],["..R"]], palette {"R":"ff3045"}. ms per frame, loop defaults true. Entire JSON-RPC body including metadata up to %d bytes. For larger sets use panel_upload in 128-pixel blocks.' % (W,H,MCP_BODY)
                 fields["frames"]={"type":"array","minItems":2,"maxItems":24,"items":rows}
                 fields["loop"]={"type":"boolean"}
                 required=["frames","palette"]
@@ -76,6 +77,8 @@ def schema(name):
     elif name=="panel_stop":
         desc="Pause animation on current frame. Set resume=true to continue or replay."
         fields={"resume":{"type":"boolean"}}
+    elif name=="panel_diagnostics":
+        desc="Read volatile Pico diagnostics: uptime, Wi-Fi, sampled free RAM, server timings in ms, last ten events. No arguments. No changes."
     elif name in EXTRA:
         from plspec import fields as describe
         desc,fields,required = describe(name[6:])
@@ -167,10 +170,12 @@ class MCP:
         d = self.app.display
         if name == "panel_status":
             s = self.app.status()
-            return content(json.dumps({k:s[k] for k in ("studio","version","mode","free",
-                            "limit","brightness","applied","slot","backend","trial","motion",
+            return content(json.dumps({k:s[k] for k in ("studio","build","version","mode","free",
+                            "limit","brightness","applied","color_profile","slot","backend","trial","motion",
                             "fps","frame_ms","viper","parallel_mix") if k in s}))
         check(not self.app.slots.pending and not self.app.slots.reboot,"Update in progress")
+        if name=="panel_diagnostics":
+            return content(json.dumps(self.app.diag.report()))
         if name in EXTRA:
             from plspec import validate
             validate(args,spec["properties"])
@@ -178,7 +183,7 @@ class MCP:
             k=name[6:]
             if k=="info":
                 from plhw import BPP
-                result=dict(width=W,height=H,channels=BPP,origin="top left",rgb="RRGGBB",layers=3,slots=8,upload_frames=64,block_pixels=128,body_bytes=4096)
+                result=dict(width=W,height=H,channels=BPP,origin="top left",rgb="RRGGBB",layers=3,slots=8,upload_frames=64,block_pixels=128,body_bytes=MCP_BODY)
             elif k=="program":
                 d.scene(dict(mode="led",ops=args["ops"],ms=args["ms"]))
                 result=None
@@ -233,6 +238,10 @@ class MCP:
             req = json.loads(body)
         except (TypeError,ValueError,RuntimeError):
             return error(None,-32700,"Parse error",400)
+        diag = getattr(self.app, "diag", None)
+        trace = getattr(diag, "current", None)
+        if trace is not None:
+            diag.memory("json", trace)
         if type(req) is not dict or req.get("jsonrpc")!="2.0" or type(req.get("method")) is not str:
             return error(None,-32600,"Invalid request",400)
         rid,op,p = req.get("id"),req["method"],req.get("params",{})
@@ -278,8 +287,21 @@ class MCP:
             if name not in self.allowed:
                 return error(rid,-32602,"Unknown or disabled tool")
             try:
-                result = self.call(name,p.get("arguments",{}),stream)
+                if trace is not None:
+                    # Only canonical, permitted names are retained.
+                    trace.kind = "diagnostics" if name=="panel_diagnostics" else TOOLS[TOOLS.index(name)]
+                args = p.get("arguments",{})
+                del meta, mirror, req, p
+                if len(body) >= 2048 and hasattr(gc,"mem_free") and gc.mem_free() < 24576:
+                    gc.collect()
+                if trace is not None:
+                    diag.memory("tool", trace)
+                result = self.call(name,args,stream)
+                if trace is not None:
+                    diag.memory("result", trace)
             except (TypeError,KeyError,ValueError,IndexError,OSError) as e:
+                if trace is not None:
+                    trace.error = "tool"
                 result = content(str(e)[:100] or "Invalid arguments",True)
         else:
             return error(rid,-32601,"Method not found",404 if modern else 200)

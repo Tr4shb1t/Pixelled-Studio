@@ -2,6 +2,20 @@
 
 **English** · [Deutsch](CHANGELOG.de.md) · [Home](README.md)
 
+## 0.2.1
+
+- In expert mode, **Pico neu starten** restarts the Pico after confirmation and preserves the active library slot. Export diagnostics first. Counters start over on reboot. Minimum free RAM now includes the display mode, effect ID or animation frame count and RGB cache state.
+- Studio defaults to **gamma 1.8 and 110% saturation** on RGB panels running Pixelled 1.2.0. Studio corrects the output after layer blending and before global brightness. The preview, saved scenes and MCP snapshots retain their original RGB values. RGBW panels and Pixelled 1.1.0 keep linear output.
+- Send the exact HTTP content length for `panel_snapshot`. Prefer one write and fall back to smaller blocks under memory pressure.
+- Track local snapshot writes and early garbage collections. Compare 120 frames with their transmission records on macOS.
+- Accept up to 6144 bytes including metadata on MCP. Keep the 4096-byte Studio API limit.
+- Discard excess input within bounded time and size limits and send HTTP 413 with JSON in one write.
+- Show per-stage RAM minima, the latest size rejection and connection failures. Include a macOS test for request boundaries, animations and uploads.
+- Inspect the last ten requests and events in RAM using Studio diagnostics or the separately enabled `panel_diagnostics` MCP tool.
+- A preconnected socket waiting for HTTP headers leaves the request handler available to other clients.
+- Request `PM_NONE` on each station connection and report the actual mode in status and diagnostics. Access point settings stay unchanged.
+- Include the three-hour macOS WLAN test in Privat. Keep the 40 ms client delay for MCP.
+
 ## 0.2.0
 
 - Bundle Pixelled 1.2.0 including `_native.mpy`. Update packages include a separate library ZIP under `Privat`.

@@ -1,0 +1,24 @@
+<details id="diag" hidden>
+ <summary>Diagnose <small id="diagSummary"></small></summary>
+ <div class="diagInner">
+  <div class="spread">
+   <h2>Netzwerk und Anfragen</h2>
+   <div class="tools"><button id="diagRefresh">Aktualisieren</button><button id="diagExport" disabled>JSON speichern</button></div>
+  </div>
+  <p id="diagNote" role="status"></p>
+  <div id="diagBody" hidden>
+   <div id="diagStats"></div>
+   <div id="diagLimits"></div>
+   <h3>Letzte Anfragen</h3>
+   <p>Neueste zuerst. Alle Zeiten ab Annahme durch den Pico in Millisekunden. GC misst die Speicherbereinigung vor dem Lesen und bei großen Anfragen vor der Verarbeitung.</p>
+   <div class="diagTable" tabindex="0" role="region" aria-label="Messwerte der letzten Anfragen">
+    <table><thead><tr><th>Laufzeit</th><th>Anfrage</th><th>HTTP</th><th>Body (B)</th><th>Gesamt</th><th>Warten</th><th>GC</th><th>Lesen</th><th>Arbeit</th><th>Senden</th><th>Fehler</th><th>Nr.</th></tr></thead>
+    <tbody id="diagRows"></tbody></table>
+   </div>
+   <p id="diagWorst"></p>
+   <h3>Ereignisse</h3>
+   <ul id="diagEvents"></ul>
+   <p>Der Pico hält je zehn Anfragen und Ereignisse im RAM. Vor einem Neustart als JSON sichern. Die Messung endet beim Schreiben der Antwort. Ob sie beim Empfänger ankommt, kann der Pico damit nicht prüfen.</p>
+  </div>
+ </div>
+</details>
